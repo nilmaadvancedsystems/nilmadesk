@@ -61,8 +61,19 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     super.build(context);
     final isIncomingOnly = bind.isIncomingOnly();
     if (bind.isOutgoingOnly()) {
-      // NilmaDesk Escritório (nilma_desk.dart)
+      // NilmaDesk Escritório (nilma_desk.dart): o login do nads, o menu ao lado e a tela de conectar
       return _buildBlock(
+          child: NilmaEscritorio(
+        conectar: buildRightPane(context),
+        cartoes: Obx(() => buildHelpCards(stateGlobal.updateUrl.value)),
+        configuracoes: () {
+          if (DesktopSettingPage.tabKeys.isNotEmpty) {
+            DesktopSettingPage.switch2page(DesktopSettingPage.tabKeys[0]);
+          }
+        },
+      ));
+    }
+    return _buildBlock(
           child: Column(
         children: [
           NilmaFaixa(
@@ -159,8 +170,10 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     return ChangeNotifierProvider.value(
       value: gFFI.serverModel,
       child: Container(
-        width: isIncomingOnly ? 300.0 : 200.0,
-        color: Theme.of(context).colorScheme.background,
+        width: isIncomingOnly ? 340.0 : 200.0,
+        color: isIncomingOnly
+            ? Colors.white
+            : Theme.of(context).colorScheme.background,
         child: Stack(
           children: [
             Column(
@@ -210,7 +223,9 @@ class _DesktopHomePageState extends State<DesktopHomePage>
 
   buildRightPane(BuildContext context) {
     return Container(
-      color: Theme.of(context).scaffoldBackgroundColor,
+      color: bind.isOutgoingOnly()
+          ? Colors.white
+          : Theme.of(context).scaffoldBackgroundColor,
       child: ConnectionPage(),
     );
   }
@@ -615,6 +630,16 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     if (bind.mainGetBuildinOption(key: kOptionHideHelpCards) == 'Y' &&
         content != 'install_daemon_tip') {
       return const SizedBox();
+    }
+    if (bind.isIncomingOnly() || bind.isOutgoingOnly()) {
+      // NilmaDesk: o aviso no visual sóbrio (nilma_desk.dart)
+      return nilmaCartao(
+          titulo: title.isEmpty ? '' : translate(title),
+          texto: content == 'install_tip'
+              ? 'Instale para o atendimento funcionar sempre, até nas janelas do administrador.'
+              : (content.isEmpty ? '' : translate(content)),
+          botao: btnText == 'Install' ? 'Instalar' : translate(btnText),
+          aoClicar: onPressed);
     }
     void closeCard() async {
       if (closeOption != null) {

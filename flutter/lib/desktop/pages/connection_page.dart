@@ -19,6 +19,7 @@ import '../../common/formatter/id_formatter.dart';
 import '../../common/widgets/peer_tab_page.dart';
 import '../../common/widgets/autocomplete.dart';
 import '../../models/platform_model.dart';
+import 'nilma_desk.dart';
 import '../../desktop/widgets/material_mod_popup_menu.dart' as mod_menu;
 
 class OnlineStatusWidget extends StatefulWidget {
@@ -199,6 +200,8 @@ class _ConnectionPageState extends State<ConnectionPage>
     with SingleTickerProviderStateMixin, WindowListener {
   /// Controller for the id input bar.
   final _idController = IDTextEditingController();
+  // NilmaDesk Escritório: como conectar (0 tela, 1 arquivos, 2 terminal)
+  final RxInt _nilmaModo = 0.obs;
 
   final RxBool _idInputFocused = false.obs;
   final FocusNode _idFocusNode = FocusNode();
@@ -312,12 +315,24 @@ class _ConnectionPageState extends State<ConnectionPage>
               children: [
                 Flexible(child: _buildRemoteIDTextField(context)),
               ],
-            ).marginOnly(top: 22),
-            SizedBox(height: 12),
-            Divider().paddingOnly(right: 12),
-            Expanded(child: PeerTabPage()),
+            ).marginOnly(top: isOutgoingOnly ? 12 : 22),
+            SizedBox(height: isOutgoingOnly ? 18 : 12),
+            if (!isOutgoingOnly) Divider().paddingOnly(right: 12),
+            Expanded(
+                child: isOutgoingOnly
+                    // NilmaDesk Escritório: a lista numa caixa de borda fina
+                    ? Container(
+                        margin: const EdgeInsets.only(right: 24, bottom: 6),
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          border: Border.all(color: NilmaCores.borda),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: PeerTabPage(),
+                      )
+                    : PeerTabPage()),
           ],
-        ).paddingOnly(left: 12.0)),
+        ).paddingOnly(left: isOutgoingOnly ? 24.0 : 12.0)),
         if (!isOutgoingOnly) const Divider(height: 1),
         if (!isOutgoingOnly) OnlineStatusWidget()
       ],
@@ -375,21 +390,24 @@ class _ConnectionPageState extends State<ConnectionPage>
   /// UI for the remote ID TextField.
   /// Search for a peer.
   Widget _buildRemoteIDTextField(BuildContext context) {
+    final nilma = bind.isOutgoingOnly();
     var w = Container(
-      width: 320 + 20 * 2,
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 22),
-      decoration: BoxDecoration(
-          borderRadius: const BorderRadius.all(Radius.circular(13)),
-          border: Border.all(color: Theme.of(context).colorScheme.background)),
+      width: nilma ? 560 : 320 + 20 * 2,
+      padding: nilma
+          ? EdgeInsets.zero
+          : const EdgeInsets.fromLTRB(20, 24, 20, 22),
+      decoration: nilma
+          ? null
+          : BoxDecoration(
+              borderRadius: const BorderRadius.all(Radius.circular(13)),
+              border:
+                  Border.all(color: Theme.of(context).colorScheme.background)),
       child: Ink(
         child: Column(
           children: [
             (bind.isOutgoingOnly()
                     // NilmaDesk Escritório
-                    ? Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text('Entrar no computador do cliente',
-                            style: Theme.of(context).textTheme.titleLarge))
+                    ? const SizedBox.shrink()
                     : getConnectionPageTitle(context, false))
                 .marginOnly(bottom: 15),
             Row(
@@ -458,24 +476,30 @@ class _ConnectionPageState extends State<ConnectionPage>
                           enableSuggestions: false,
                           keyboardType: TextInputType.visiblePassword,
                           focusNode: fieldFocusNode,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: 'WorkSans',
-                            fontSize: 22,
+                            fontSize: nilma ? 15 : 22,
                             height: 1.4,
                           ),
                           maxLines: 1,
                           cursorColor:
                               Theme.of(context).textTheme.titleLarge?.color,
-                          decoration: InputDecoration(
-                              filled: false,
-                              counterText: '',
-                              hintText: _idInputFocused.value
-                                  ? null
-                                  : (bind.isOutgoingOnly()
-                                      ? 'ID do cliente'
-                                      : translate('Enter Remote ID')),
-                              contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 15, vertical: 13)),
+                          decoration: nilma
+                              // NilmaDesk Escritório: o campo sóbrio
+                              ? nilmaCampo(
+                                      dica: _idInputFocused.value
+                                          ? null
+                                          : 'ID do cliente',
+                                      icone: Icons.desktop_windows_outlined)
+                                  .copyWith(counterText: '')
+                              : InputDecoration(
+                                  filled: false,
+                                  counterText: '',
+                                  hintText: _idInputFocused.value
+                                      ? null
+                                      : translate('Enter Remote ID'),
+                                  contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 15, vertical: 13)),
                           controller: fieldTextEditingController,
                           inputFormatters: [IDTextInputFormatter()],
                           onChanged: (v) {
@@ -559,17 +583,24 @@ class _ConnectionPageState extends State<ConnectionPage>
             Padding(
               padding: const EdgeInsets.only(top: 13.0),
               child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                SizedBox(
-                  height: 28.0,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      onConnect();
-                    },
-                    child: Text(bind.isOutgoingOnly()
-                        ? 'Entrar'
-                        : translate("Connect")),
+                if (nilma) ...[
+                  // NilmaDesk Escritório: Tela, Arquivos ou Terminal, e o botão vermelho
+                  NilmaModo(modo: _nilmaModo),
+                  const Spacer(),
+                  NilmaBotao('Conectar',
+                      aoClicar: () => onConnect(
+                          isFileTransfer: _nilmaModo.value == 1,
+                          isTerminal: _nilmaModo.value == 2)),
+                ] else
+                  SizedBox(
+                    height: 28.0,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        onConnect();
+                      },
+                      child: Text(translate("Connect")),
+                    ),
                   ),
-                ),
                 const SizedBox(width: 8),
                 Container(
                   height: 28.0,

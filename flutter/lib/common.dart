@@ -597,6 +597,8 @@ class MyTheme {
   }
 
   static ThemeMode currentThemeMode() {
+    // NilmaDesk: o visual sóbrio é claro
+    if (bind.isIncomingOnly() || bind.isOutgoingOnly()) return ThemeMode.light;
     final preference = getThemeModePreference();
     if (preference == ThemeMode.system) {
       if (WidgetsBinding.instance.platformDispatcher.platformBrightness ==
