@@ -12,7 +12,7 @@ para o suporte remoto aos clientes do escritório. Mudanças feitas em 09/12/202
   sem o aviso de "configure seu próprio servidor" (`flutter/lib/desktop/pages/connection_page.dart`);
 - dois programas do mesmo código: o NilmaDesk do cliente (só recebe) e o NilmaDesk Escritório (só conecta), pela
   variável NILMADESK_CONN_TYPE na compilação; as telas dos dois são as do `flutter/lib/desktop/pages/nilma_desk.dart`;
-- visual sóbrio da Nilma (tema claro, linhas finas) e, no Escritório, o login do nads no lugar da conta do RustDesk
+- visual da Nilma (a faixa vermelha com as diagonais da logo e cartões brancos) e, no Escritório, o login do nads no lugar da conta do RustDesk
   (Firebase Auth do nads pela API REST; entra só quem é da equipe e está ativo);
 - compilação só para Windows 64 bits (`.github/workflows/nilmadesk.yml`); as outras compilações foram tiradas.
 

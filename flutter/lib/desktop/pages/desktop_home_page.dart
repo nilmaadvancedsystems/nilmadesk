@@ -74,32 +74,6 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       ));
     }
     return _buildBlock(
-          child: Column(
-        children: [
-          NilmaFaixa(
-            subtitulo: 'Escritório · suporte remoto aos clientes',
-            direita: IconButton(
-              tooltip: translate('Settings'),
-              splashRadius: 20,
-              icon: const Icon(Icons.settings_rounded, color: Colors.white),
-              onPressed: () {
-                if (DesktopSettingPage.tabKeys.isNotEmpty) {
-                  DesktopSettingPage.switch2page(
-                      DesktopSettingPage.tabKeys[0]);
-                }
-              },
-            ),
-          ),
-          Expanded(child: buildRightPane(context)),
-          Obx(() => buildHelpCards(stateGlobal.updateUrl.value)),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Center(child: loadPowered(context)),
-          ),
-        ],
-      ));
-    }
-    return _buildBlock(
         child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -172,7 +146,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       child: Container(
         width: isIncomingOnly ? 340.0 : 200.0,
         color: isIncomingOnly
-            ? Colors.white
+            ? const Color(0xFFF3F2F1)
             : Theme.of(context).colorScheme.background,
         child: Stack(
           children: [
@@ -224,7 +198,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   buildRightPane(BuildContext context) {
     return Container(
       color: bind.isOutgoingOnly()
-          ? Colors.white
+          ? Colors.transparent
           : Theme.of(context).scaffoldBackgroundColor,
       child: ConnectionPage(),
     );

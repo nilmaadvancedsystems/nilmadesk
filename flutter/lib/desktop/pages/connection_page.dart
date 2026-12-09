@@ -20,6 +20,7 @@ import '../../common/widgets/peer_tab_page.dart';
 import '../../common/widgets/autocomplete.dart';
 import '../../models/platform_model.dart';
 import 'nilma_desk.dart';
+import 'desktop_setting_page.dart';
 import '../../desktop/widgets/material_mod_popup_menu.dart' as mod_menu;
 
 class OnlineStatusWidget extends StatefulWidget {
@@ -306,6 +307,19 @@ class _ConnectionPageState extends State<ConnectionPage>
   @override
   Widget build(BuildContext context) {
     final isOutgoingOnly = bind.isOutgoingOnly();
+    if (isOutgoingOnly) {
+      // NilmaDesk Escritório: o cartão de entrar, os atalhos e a lista (nilma_desk.dart)
+      return nilmaLayoutConectar(
+        campo: _buildRemoteIDTextField(context),
+        lista: PeerTabPage(),
+        aoEscolherArquivos: () => _nilmaModo.value = 1,
+        configuracoes: () {
+          if (DesktopSettingPage.tabKeys.isNotEmpty) {
+            DesktopSettingPage.switch2page(DesktopSettingPage.tabKeys[0]);
+          }
+        },
+      );
+    }
     return Column(
       children: [
         Expanded(
@@ -315,24 +329,12 @@ class _ConnectionPageState extends State<ConnectionPage>
               children: [
                 Flexible(child: _buildRemoteIDTextField(context)),
               ],
-            ).marginOnly(top: isOutgoingOnly ? 12 : 22),
-            SizedBox(height: isOutgoingOnly ? 18 : 12),
-            if (!isOutgoingOnly) Divider().paddingOnly(right: 12),
-            Expanded(
-                child: isOutgoingOnly
-                    // NilmaDesk Escritório: a lista numa caixa de borda fina
-                    ? Container(
-                        margin: const EdgeInsets.only(right: 24, bottom: 6),
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          border: Border.all(color: NilmaCores.borda),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: PeerTabPage(),
-                      )
-                    : PeerTabPage()),
+            ).marginOnly(top: 22),
+            SizedBox(height: 12),
+            Divider().paddingOnly(right: 12),
+            Expanded(child: PeerTabPage()),
           ],
-        ).paddingOnly(left: isOutgoingOnly ? 24.0 : 12.0)),
+        ).paddingOnly(left: 12.0)),
         if (!isOutgoingOnly) const Divider(height: 1),
         if (!isOutgoingOnly) OnlineStatusWidget()
       ],
@@ -392,7 +394,7 @@ class _ConnectionPageState extends State<ConnectionPage>
   Widget _buildRemoteIDTextField(BuildContext context) {
     final nilma = bind.isOutgoingOnly();
     var w = Container(
-      width: nilma ? 560 : 320 + 20 * 2,
+      width: nilma ? null : 320 + 20 * 2,
       padding: nilma
           ? EdgeInsets.zero
           : const EdgeInsets.fromLTRB(20, 24, 20, 22),
@@ -585,9 +587,10 @@ class _ConnectionPageState extends State<ConnectionPage>
               child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
                 if (nilma) ...[
                   // NilmaDesk Escritório: Tela, Arquivos ou Terminal, e o botão vermelho
-                  NilmaModo(modo: _nilmaModo),
-                  const Spacer(),
-                  NilmaBotao('Conectar',
+                  Expanded(child: NilmaModo(modo: _nilmaModo)),
+                  const SizedBox(width: 10),
+                  NilmaBotao('Entrar',
+                      altura: 38,
                       aoClicar: () => onConnect(
                           isFileTransfer: _nilmaModo.value == 1,
                           isTerminal: _nilmaModo.value == 2)),

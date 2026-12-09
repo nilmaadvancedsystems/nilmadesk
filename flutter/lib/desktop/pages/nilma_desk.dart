@@ -1,7 +1,8 @@
-// NilmaDesk: as telas da Nilma Contabilidade em cima do RustDesk (que fica só como o motor). Visual sóbrio (09/12/2026):
-// fundo branco, linhas finas, o vermelho da Nilma só no que importa.
-// - o do cliente (bind.isIncomingOnly()): a logo, o ID e a senha para passar ao escritório;
-// - o do escritório (bind.isOutgoingOnly()): o login do nads e, depois, o menu ao lado e a tela de conectar.
+// NilmaDesk: as telas da Nilma Contabilidade em cima do RustDesk (que fica só como o motor).
+// Visual "faixa vermelha" (09/12/2026, escolhido pelo dono): a faixa vermelha com as diagonais da logo em cima,
+// cartões brancos que sobem nela, fundo cinza claro.
+// - o do cliente (bind.isIncomingOnly()): o ID e a senha para passar ao escritório;
+// - o do escritório (bind.isOutgoingOnly()): o login do nads e, depois, a tela de conectar.
 import 'dart:async';
 import 'dart:convert';
 
@@ -18,115 +19,329 @@ import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 
 class NilmaCores {
-  static const vermelho = Color(0xFFB3242A);
-  static const vermelhoEscuro = Color(0xFF9C1F24);
-  static const vermelhoClaro = Color(0xFFF6ECEC);
-  static const texto = Color(0xFF1F1F1F);
-  static const sec = Color(0xFF6B6B6B);
-  static const ter = Color(0xFF9A9A9A);
-  static const borda = Color(0xFFE3E3E1);
-  static const borda2 = Color(0xFFD2D2CF);
-  static const fundo = Color(0xFFF7F7F5);
-  static const verde = Color(0xFF2E9E5B);
+  static const vermelho = Color(0xFFC0272D);
+  static const vermelhoBotao = Color(0xFFB4232A);
+  static const vermelhoBotaoClaro = Color(0xFFD23238);
+  static const vermelhoClaro = Color(0xFFFBEAEA);
+  static const vinho = Color(0xFF7E1A1F);
+  static const texto = Color(0xFF18181A);
+  static const sec = Color(0x8F000000); // 56%
+  static const ter = Color(0x61000000); // 38%
+  static const linha = Color(0x12000000); // 7%
+  static const fundo = Color(0xFFF3F2F1);
+  static const verde = Color(0xFF1FA85A);
+  static const verdeEscuro = Color(0xFF127B3E);
 }
 
-const _estiloSec = TextStyle(fontSize: 13, color: NilmaCores.sec);
+const _estiloNota = TextStyle(fontSize: 12.5, color: NilmaCores.sec, height: 1.4);
 
-/// O botão principal (vermelho, liso).
+// ---------------------------------------------------------------------------------------------------------------
+// peças
+
+/// As três faixas em diagonal da logo (o corte do "N"), no canto direito da faixa vermelha.
+class _Diagonais extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final h = size.height;
+    void faixa(double distDaDireita, double largura, Color topo, Color base) {
+      // a faixa inclinada a 45°: embaixo à esquerda, em cima à direita
+      final x0 = size.width - distDaDireita - h / 2;
+      final p = Path()
+        ..moveTo(x0, h)
+        ..lineTo(x0 + largura, h)
+        ..lineTo(x0 + largura + h, 0)
+        ..lineTo(x0 + h, 0)
+        ..close();
+      final paint = Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [topo, base],
+        ).createShader(Rect.fromLTWH(0, 0, size.width, h));
+      canvas.drawPath(p, paint);
+    }
+
+    faixa(size.width * 0.13 + 78, 78, const Color(0x26FFFFFF),
+        const Color(0x00FFFFFF));
+    faixa(size.width * 0.04 + 30, 30, const Color(0x99D6DADE),
+        const Color(0x0DD6DADE));
+    faixa(size.width * -0.03 + 10, 10, const Color(0x2EFFFFFF),
+        const Color(0x2EFFFFFF));
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// A faixa vermelha (o fundo de cima das telas).
+class NilmaFaixa extends StatelessWidget {
+  final Widget child;
+  final EdgeInsets padding;
+  const NilmaFaixa(
+      {Key? key,
+      required this.child,
+      this.padding = const EdgeInsets.fromLTRB(22, 18, 22, 0)})
+      : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRect(
+      child: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF7E1A1F), Color(0xFFB5242A), Color(0xFFC82D33)],
+            stops: [0, 0.55, 1],
+          ),
+        ),
+        child: CustomPaint(
+          painter: _Diagonais(),
+          child: Container(
+            decoration: const BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment(0.7, -1.0),
+                radius: 1.1,
+                colors: [Color(0x99DE3A40), Color(0x00DE3A40)],
+              ),
+            ),
+            padding: padding,
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// O "N" da Nilma num círculo branco.
+Widget nilmaIcone(double tamanho) => Container(
+      width: tamanho,
+      height: tamanho,
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(color: Color(0x59FFFFFF), spreadRadius: 2),
+          BoxShadow(color: Color(0x40000000), blurRadius: 8, offset: Offset(0, 3)),
+        ],
+      ),
+      child: Image.asset('assets/icon.png', width: tamanho, height: tamanho),
+    );
+
+/// "N  Nilma Contabilidade" em branco (o alto da faixa).
+Widget nilmaMarca() => Row(mainAxisSize: MainAxisSize.min, children: [
+      nilmaIcone(30),
+      const SizedBox(width: 10),
+      const Text('Nilma Contabilidade',
+          style: TextStyle(
+              color: Colors.white,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.2)),
+    ]);
+
+/// O cartão branco.
+class NilmaCartaoBranco extends StatelessWidget {
+  final Widget child;
+  final EdgeInsets padding;
+  const NilmaCartaoBranco(
+      {Key? key, required this.child, this.padding = EdgeInsets.zero})
+      : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: const [
+          BoxShadow(color: Color(0x0F000000), blurRadius: 2, offset: Offset(0, 1)),
+          BoxShadow(color: Color(0x121E0A0A), blurRadius: 22, offset: Offset(0, 8)),
+        ],
+      ),
+      child: child,
+    );
+  }
+}
+
+/// O botão vermelho (com a luz em cima).
 class NilmaBotao extends StatelessWidget {
   final String texto;
   final VoidCallback? aoClicar;
   final bool ocupado;
   final bool largo;
+  final double altura;
   const NilmaBotao(this.texto,
-      {Key? key, this.aoClicar, this.ocupado = false, this.largo = false})
+      {Key? key,
+      this.aoClicar,
+      this.ocupado = false,
+      this.largo = false,
+      this.altura = 44})
       : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    final b = ElevatedButton(
-      onPressed: ocupado ? null : aoClicar,
-      style: ElevatedButton.styleFrom(
-        backgroundColor: NilmaCores.vermelho,
-        foregroundColor: Colors.white,
-        disabledBackgroundColor: NilmaCores.vermelho.withOpacity(0.6),
-        disabledForegroundColor: Colors.white,
+    final r = BorderRadius.circular(12);
+    final botao = Container(
+      height: altura,
+      decoration: BoxDecoration(
+        borderRadius: r,
+        boxShadow: const [
+          BoxShadow(color: Color(0x52C0272D), blurRadius: 16, offset: Offset(0, 6)),
+        ],
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: Ink(
+          decoration: BoxDecoration(
+            borderRadius: r,
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [NilmaCores.vermelhoBotaoClaro, NilmaCores.vermelhoBotao],
+            ),
+          ),
+          child: InkWell(
+            borderRadius: r,
+            onTap: ocupado ? null : aoClicar,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 22),
+              child: Center(
+                widthFactor: 1,
+                child: ocupado
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2, color: Colors.white))
+                    : Text(texto,
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600)),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    return largo ? SizedBox(width: double.infinity, child: botao) : botao;
+  }
+}
+
+/// O botãozinho branco quadrado com o ícone vermelho (copiar, nova senha).
+class _BotaoIcone extends StatelessWidget {
+  final IconData icone;
+  final String dica;
+  final VoidCallback aoClicar;
+  const _BotaoIcone(
+      {required this.icone, required this.dica, required this.aoClicar});
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: dica,
+      child: Material(
+        color: Colors.white,
         elevation: 0,
-        minimumSize: const Size(0, 34),
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(6),
-            side: const BorderSide(color: NilmaCores.vermelhoEscuro)),
-        textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: aoClicar,
+          child: Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(10),
+              boxShadow: const [
+                BoxShadow(color: Color(0x14000000), blurRadius: 2, offset: Offset(0, 1)),
+              ],
+            ),
+            child: Icon(icone, size: 15, color: NilmaCores.vermelho),
+          ),
+        ),
       ),
-      child: ocupado
-          ? const SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(
-                  strokeWidth: 2, color: Colors.white))
-          : Text(texto),
-    );
-    return largo ? SizedBox(width: double.infinity, child: b) : b;
-  }
-}
-
-/// O botão de apoio (branco com borda cinza).
-class NilmaBotao2 extends StatelessWidget {
-  final String texto;
-  final IconData? icone;
-  final VoidCallback? aoClicar;
-  const NilmaBotao2(this.texto, {Key? key, this.icone, this.aoClicar})
-      : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    return OutlinedButton(
-      onPressed: aoClicar,
-      style: OutlinedButton.styleFrom(
-        foregroundColor: NilmaCores.texto,
-        backgroundColor: Colors.white,
-        minimumSize: const Size(0, 30),
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        side: const BorderSide(color: NilmaCores.borda2),
-        shape:
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-        textStyle: const TextStyle(fontSize: 12.5),
-      ),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        if (icone != null) ...[Icon(icone, size: 15), const SizedBox(width: 6)],
-        Text(texto),
-      ]),
     );
   }
 }
 
-/// A moldura dos campos de texto (borda fina, vermelha quando em uso).
+/// A moldura dos campos de texto: cinza claro, borda que fica vermelha quando em uso.
 InputDecoration nilmaCampo({String? dica, IconData? icone}) {
-  OutlineInputBorder borda(Color c, double w) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(6),
-      borderSide: BorderSide(color: c, width: w));
+  OutlineInputBorder borda(Color c) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide(color: c, width: 1.5));
   return InputDecoration(
     isDense: true,
     filled: true,
-    fillColor: Colors.white,
+    fillColor: const Color(0xFFFAFAFA),
     hintText: dica,
     hintStyle: const TextStyle(color: NilmaCores.ter),
     prefixIcon:
-        icone == null ? null : Icon(icone, size: 17, color: NilmaCores.ter),
-    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
-    border: borda(NilmaCores.borda2, 1),
-    enabledBorder: borda(NilmaCores.borda2, 1),
-    focusedBorder: borda(NilmaCores.vermelho, 1.5),
+        icone == null ? null : Icon(icone, size: 18, color: NilmaCores.ter),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+    border: borda(const Color(0x24000000)),
+    enabledBorder: borda(const Color(0x24000000)),
+    focusedBorder: borda(NilmaCores.vermelho),
   );
 }
 
-Widget _ponto(Color cor) => Container(
-    width: 7,
-    height: 7,
-    decoration: BoxDecoration(color: cor, shape: BoxShape.circle));
+/// A bolinha verde que pulsa.
+class _Pulso extends StatefulWidget {
+  final Color cor;
+  const _Pulso({required this.cor});
 
-/// A situação da conexão com o servidor do escritório (a mesma conta do OnlineStatusWidget do RustDesk).
+  @override
+  State<_Pulso> createState() => _PulsoState();
+}
+
+class _PulsoState extends State<_Pulso> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 1800))
+    ..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 22,
+      height: 22,
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (context, _) {
+          final t = _c.value;
+          return Stack(alignment: Alignment.center, children: [
+            Container(
+              width: 10 + 12 * t,
+              height: 10 + 12 * t,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                    color: widget.cor.withOpacity(0.45 * (1 - t)), width: 2),
+              ),
+            ),
+            Container(
+              width: 10,
+              height: 10,
+              decoration:
+                  BoxDecoration(color: widget.cor, shape: BoxShape.circle),
+            ),
+          ]);
+        },
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// a situação da conexão
+
+/// Lê a situação da conexão com o servidor do escritório (a mesma conta do OnlineStatusWidget do RustDesk).
 class NilmaSituacao extends StatefulWidget {
   final VoidCallback? aoMudar;
   const NilmaSituacao({Key? key, this.aoMudar}) : super(key: key);
@@ -168,35 +383,63 @@ class _NilmaSituacaoState extends State<NilmaSituacao> {
       final parado = _parado.value;
       final s = stateGlobal.svcStatus.value;
       final Color cor;
-      final String texto;
+      final String forte;
+      final String resto;
+      final String canto;
       if (parado) {
         cor = Colors.orange;
-        texto = 'O atendimento está desligado';
+        forte = 'Desligado';
+        resto = ' o atendimento';
+        canto = '';
       } else if (s == SvcStatus.ready) {
         cor = NilmaCores.verde;
-        texto = 'Pronto para o atendimento';
+        forte = 'Pronto';
+        resto = ' para o atendimento';
+        canto = 'conectado';
       } else if (s == SvcStatus.connecting) {
-        cor = Colors.amber;
-        texto = 'Conectando ao escritório…';
+        cor = Colors.amber.shade700;
+        forte = 'Conectando';
+        resto = ' ao escritório…';
+        canto = '';
       } else {
         cor = Colors.redAccent;
-        texto = 'Sem conexão com o escritório';
+        forte = 'Sem conexão';
+        resto = ' com o escritório';
+        canto = '';
       }
-      return Row(mainAxisSize: MainAxisSize.min, children: [
-        _ponto(cor),
-        const SizedBox(width: 7),
-        Text(texto,
-            style: const TextStyle(fontSize: 13, color: NilmaCores.texto)),
-        if (parado) ...[
-          const SizedBox(width: 8),
-          NilmaBotao2('Ligar', aoClicar: () => start_service(true)),
-        ],
+      return Row(children: [
+        _Pulso(cor: cor),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text.rich(
+            TextSpan(children: [
+              TextSpan(
+                  text: forte,
+                  style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: cor == NilmaCores.verde
+                          ? NilmaCores.verdeEscuro
+                          : cor)),
+              TextSpan(text: resto),
+            ]),
+            style: const TextStyle(fontSize: 13.5, color: NilmaCores.texto),
+          ),
+        ),
+        if (parado)
+          TextButton(
+              onPressed: () => start_service(true), child: const Text('Ligar'))
+        else if (canto.isNotEmpty)
+          Text(canto,
+              style: const TextStyle(fontSize: 12, color: NilmaCores.ter)),
       ]);
     });
   }
 }
 
-/// Uma linha com um dado para o cliente passar ao escritório (o ID ou a senha) e os botões.
+// ---------------------------------------------------------------------------------------------------------------
+// o cliente
+
+/// Um dado para o cliente passar ao escritório (o ID ou a senha): um quadro cinza claro com o número grande.
 class _NilmaDado extends StatelessWidget {
   final String rotulo;
   final TextEditingController valor;
@@ -213,46 +456,54 @@ class _NilmaDado extends StatelessWidget {
     final estilo = senha
         ? const TextStyle(
             fontFamily: 'Consolas',
-            fontSize: 22,
-            letterSpacing: 2,
+            fontSize: 28,
+            letterSpacing: 5,
             fontWeight: FontWeight.w600,
-            color: NilmaCores.texto)
+            color: Color(0xFF111111))
         : const TextStyle(
-            fontSize: 26,
-            letterSpacing: 0.5,
-            fontWeight: FontWeight.w600,
-            color: NilmaCores.texto);
+            fontSize: 34,
+            letterSpacing: 1,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF111111));
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: NilmaCores.borda))),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
+      padding: const EdgeInsets.fromLTRB(16, 12, 12, 14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF6F5F5),
+        border: Border.all(color: const Color(0x0D000000)),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(rotulo,
-                    style:
-                        const TextStyle(fontSize: 12, color: NilmaCores.sec)),
-                const SizedBox(height: 2),
-                ValueListenableBuilder<TextEditingValue>(
-                  valueListenable: valor,
-                  builder: (context, v, _) => SelectableText(
-                      v.text.isEmpty ? '…' : v.text,
-                      maxLines: 1,
-                      style: estilo),
-                ),
-              ],
+          Row(children: [
+            Expanded(
+              child: Text(rotulo,
+                  style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.4,
+                      color: NilmaCores.ter)),
+            ),
+            for (final b in botoes) ...[b, const SizedBox(width: 6)],
+            _BotaoIcone(
+              icone: Icons.copy_rounded,
+              dica: 'Copiar',
+              aoClicar: () {
+                Clipboard.setData(ClipboardData(text: valor.text));
+                showToast('Copiado');
+              },
+            ),
+          ]),
+          const SizedBox(height: 2),
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: valor,
+            builder: (context, v, _) => SelectableText(
+              v.text.isEmpty ? '…' : v.text,
+              maxLines: 1,
+              textAlign: TextAlign.center,
+              style: estilo,
             ),
           ),
-          for (final b in botoes) ...[b, const SizedBox(width: 6)],
-          NilmaBotao2('Copiar', icone: Icons.copy_rounded, aoClicar: () {
-            Clipboard.setData(ClipboardData(text: valor.text));
-            showToast('Copiado');
-          }),
         ],
       ),
     );
@@ -262,113 +513,140 @@ class _NilmaDado extends StatelessWidget {
 /// O conteúdo da janela do cliente (vai dentro da coluna que dá o tamanho da janela).
 List<Widget> nilmaTelaDoCliente(BuildContext context,
     {required Widget cartoesDeAjuda, VoidCallback? aoMudar}) {
+  const alturaFaixa = 150.0;
+  const sobe = 54.0;
   return [
-    Padding(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Image.asset('assets/logo_light.png', height: 26),
-          const SizedBox(height: 16),
-          const Text('Suporte remoto',
-              style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                  color: NilmaCores.texto)),
-          const SizedBox(height: 3),
-          const Text('Informe estes dados à Nilma para começar o atendimento.',
-              style: _estiloSec),
-          const SizedBox(height: 14),
-        ],
-      ),
-    ),
-    buildPresetPasswordWarning(),
-    Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: ChangeNotifierProvider.value(
-        value: gFFI.serverModel,
-        child: Consumer<ServerModel>(builder: (context, model, _) {
-          final senhaDeUmaVez = model.approveMode != 'click' &&
-              model.verificationMethod != kUsePermanentPassword;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    Stack(children: [
+      const Positioned(
+        top: 0,
+        left: 0,
+        right: 0,
+        height: alturaFaixa,
+        child: NilmaFaixa(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _NilmaDado(rotulo: 'ID', valor: model.serverId),
-              _NilmaDado(
-                rotulo: 'Senha',
-                valor: model.serverPasswd,
-                senha: true,
-                botoes: [
-                  if (senhaDeUmaVez)
-                    NilmaBotao2('Nova',
-                        icone: Icons.refresh_rounded,
-                        aoClicar: () => bind.mainUpdateTemporaryPassword()),
-                ],
-              ),
-              Container(
-                padding: const EdgeInsets.only(top: 12),
-                decoration: const BoxDecoration(
-                    border: Border(top: BorderSide(color: NilmaCores.borda))),
-                alignment: Alignment.centerLeft,
-                child: NilmaSituacao(aoMudar: aoMudar),
-              ),
+              _MarcaConst(),
+              SizedBox(height: 14),
+              Text('Suporte remoto',
+                  style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 25,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.3)),
+              SizedBox(height: 2),
+              Text('Passe estes dados para a Nilma.',
+                  style: TextStyle(color: Color(0xE0FFFFFF), fontSize: 13.5)),
             ],
-          );
-        }),
+          ),
+        ),
       ),
-    ),
-    Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: cartoesDeAjuda),
-    Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
-      child: Align(alignment: Alignment.centerLeft, child: loadPowered(context)),
-    ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(14, alturaFaixa - sobe, 14, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            buildPresetPasswordWarning(),
+            ChangeNotifierProvider.value(
+              value: gFFI.serverModel,
+              child: Consumer<ServerModel>(builder: (context, model, _) {
+                final senhaDeUmaVez = model.approveMode != 'click' &&
+                    model.verificationMethod != kUsePermanentPassword;
+                return NilmaCartaoBranco(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _NilmaDado(rotulo: 'SEU ID', valor: model.serverId),
+                      const SizedBox(height: 10),
+                      _NilmaDado(
+                        rotulo: 'SENHA',
+                        valor: model.serverPasswd,
+                        senha: true,
+                        botoes: [
+                          if (senhaDeUmaVez)
+                            _BotaoIcone(
+                                icone: Icons.refresh_rounded,
+                                dica: 'Gerar outra senha',
+                                aoClicar: () =>
+                                    bind.mainUpdateTemporaryPassword()),
+                        ],
+                      ),
+                    ],
+                  ),
+                );
+              }),
+            ),
+            const SizedBox(height: 12),
+            NilmaCartaoBranco(
+              padding: const EdgeInsets.fromLTRB(12, 8, 16, 8),
+              child: NilmaSituacao(aoMudar: aoMudar),
+            ),
+            cartoesDeAjuda,
+            Padding(
+              padding: const EdgeInsets.only(top: 10, bottom: 10),
+              child: Center(child: loadPowered(context)),
+            ),
+          ],
+        ),
+      ),
+    ]),
   ];
 }
 
-/// O aviso do RustDesk (instalar, versão antiga, erro) no visual sóbrio: uma caixa cinza com o texto e o botão.
+class _MarcaConst extends StatelessWidget {
+  const _MarcaConst();
+  @override
+  Widget build(BuildContext context) => nilmaMarca();
+}
+
+/// O aviso do RustDesk (instalar, versão antiga, erro): um cartão branco com o escudo, o texto e o botão.
 Widget nilmaCartao(
     {String titulo = '',
     String texto = '',
     String botao = '',
     VoidCallback? aoClicar}) {
-  return Container(
-    margin: const EdgeInsets.only(top: 12),
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: NilmaCores.fundo,
-      border: Border.all(color: NilmaCores.borda),
-      borderRadius: BorderRadius.circular(6),
-    ),
-    child: Row(children: [
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (titulo.isNotEmpty)
-              Text(titulo,
-                  style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: NilmaCores.texto)),
-            if (texto.isNotEmpty)
-              Text(texto,
-                  style: const TextStyle(fontSize: 12.5, color: NilmaCores.sec)),
-          ],
+  return Padding(
+    padding: const EdgeInsets.only(top: 12),
+    child: NilmaCartaoBranco(
+      padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+      child: Row(children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+              color: NilmaCores.vermelhoClaro,
+              borderRadius: BorderRadius.circular(12)),
+          child: const Icon(Icons.verified_user_outlined,
+              size: 21, color: NilmaCores.vermelho),
         ),
-      ),
-      if (botao.isNotEmpty) ...[
-        const SizedBox(width: 10),
-        NilmaBotao(botao, aoClicar: aoClicar),
-      ],
-    ]),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (titulo.isNotEmpty)
+                Text(titulo,
+                    style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: NilmaCores.texto)),
+              if (texto.isNotEmpty) Text(texto, style: _estiloNota),
+            ],
+          ),
+        ),
+        if (botao.isNotEmpty) ...[
+          const SizedBox(width: 10),
+          NilmaBotao(botao, aoClicar: aoClicar, altura: 40),
+        ],
+      ]),
+    ),
   );
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// O login do nads (o mesmo do nads e do Entregas: Firebase Auth do projeto entregas-2e5e2, pela API REST).
+// o login do nads (o mesmo do nads e do Entregas: Firebase Auth do projeto entregas-2e5e2, pela API REST).
 // Entra só quem tem cadastro na equipe (usuarios/{uid}) ativo e com papel, como o nads faz.
 
 class NilmaErro implements Exception {
@@ -381,6 +659,25 @@ class NilmaErro implements Exception {
 class NilmaUsuario {
   final String nome;
   NilmaUsuario(this.nome);
+
+  String get primeiroNome {
+    final p = nome.trim().split(RegExp(r'[\s.@]+')).where((x) => x.isNotEmpty);
+    if (p.isEmpty) return '';
+    final n = p.first;
+    return n[0].toUpperCase() + n.substring(1).toLowerCase();
+  }
+
+  String get iniciais {
+    final p = nome
+        .trim()
+        .split(RegExp(r'[\s.@]+'))
+        .where((x) => x.isNotEmpty)
+        .toList();
+    if (p.isEmpty) return '?';
+    final a = p.first[0];
+    final b = p.length > 1 ? p[1][0] : '';
+    return (a + b).toUpperCase();
+  }
 }
 
 class NilmaSessao {
@@ -538,7 +835,7 @@ class NilmaSessao {
   }
 }
 
-/// A tela de entrar com o login do nads.
+/// A tela de entrar com o login do nads: a faixa vermelha à esquerda e o formulário à direita.
 class NilmaLogin extends StatefulWidget {
   const NilmaLogin({Key? key}) : super(key: key);
 
@@ -579,134 +876,108 @@ class _NilmaLoginState extends State<NilmaLogin> {
   @override
   Widget build(BuildContext context) {
     const rotulo = TextStyle(
-        fontSize: 12, fontWeight: FontWeight.w600, color: NilmaCores.texto);
-    const estiloCampo = TextStyle(fontSize: 13.5, color: NilmaCores.texto);
-    return Container(
-      color: NilmaCores.fundo,
-      alignment: Alignment.center,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(vertical: 30),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Image.asset('assets/logo_light.png', height: 30),
-            const SizedBox(height: 18),
-            Container(
-              width: 320,
-              padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                border: Border.all(color: NilmaCores.borda),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Entrar',
-                      style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: NilmaCores.texto)),
-                  const SizedBox(height: 2),
-                  const Text('Use o seu login do nads.', style: _estiloSec),
-                  const SizedBox(height: 14),
-                  const Text('Nome', style: rotulo),
-                  const SizedBox(height: 5),
-                  TextField(
-                    controller: _nome,
-                    autofocus: true,
-                    style: estiloCampo,
-                    cursorColor: NilmaCores.vermelho,
-                    decoration: nilmaCampo(icone: Icons.person_outline_rounded),
-                    onSubmitted: (_) => _focoSenha.requestFocus(),
-                  ),
-                  const SizedBox(height: 12),
-                  const Text('Senha', style: rotulo),
-                  const SizedBox(height: 5),
-                  TextField(
-                    controller: _senha,
-                    focusNode: _focoSenha,
-                    obscureText: true,
-                    style: estiloCampo,
-                    cursorColor: NilmaCores.vermelho,
-                    decoration: nilmaCampo(icone: Icons.lock_outline_rounded),
-                    onSubmitted: (_) => _entrar(),
-                  ),
-                  if (_erro.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    Text(_erro,
-                        style: const TextStyle(
-                            fontSize: 12.5, color: NilmaCores.vermelho)),
-                  ],
-                  const SizedBox(height: 18),
-                  NilmaBotao('Entrar',
-                      aoClicar: _entrar, ocupado: _ocupado, largo: true),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-            const Text('Só a equipe da Nilma tem acesso.',
-                style: TextStyle(fontSize: 11, color: NilmaCores.ter)),
-          ],
-        ),
+        fontSize: 12.5, fontWeight: FontWeight.w600, color: NilmaCores.texto);
+    const estiloCampo = TextStyle(fontSize: 15, color: NilmaCores.texto);
+    final lado = NilmaFaixa(
+      padding: const EdgeInsets.fromLTRB(40, 34, 40, 34),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          nilmaMarca(),
+          const Spacer(),
+          const Text('NilmaDesk Escritório',
+              style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 30,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.5)),
+          const SizedBox(height: 8),
+          const SizedBox(
+            width: 320,
+            child: Text(
+                'Entre no computador do cliente e resolva na hora, sem sair do escritório.',
+                style: TextStyle(
+                    color: Color(0xE0FFFFFF), fontSize: 14, height: 1.5)),
+          ),
+          const Spacer(),
+          const SizedBox(height: 30),
+        ],
       ),
     );
-  }
-}
-
-/// Um item do menu ao lado.
-class _NilmaNav extends StatelessWidget {
-  final IconData icone;
-  final String texto;
-  final bool ativo;
-  final VoidCallback? aoClicar;
-  const _NilmaNav(
-      {required this.icone,
-      required this.texto,
-      this.ativo = false,
-      this.aoClicar});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 2),
-      child: Material(
-        color: ativo ? Colors.white : Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(6),
-          side: BorderSide(
-              color: ativo ? NilmaCores.borda : Colors.transparent),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: aoClicar,
-          child: Container(
-            height: 32,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            decoration: ativo
-                ? const BoxDecoration(
-                    border: Border(
-                        left: BorderSide(color: NilmaCores.vermelho, width: 2)))
-                : null,
-            child: Row(children: [
-              Icon(icone,
-                  size: 16,
-                  color: ativo ? NilmaCores.vermelho : NilmaCores.sec),
-              const SizedBox(width: 10),
-              Text(texto,
+    final formulario = Container(
+      color: NilmaCores.fundo,
+      alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 30),
+      child: SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 320),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('Entrar',
                   style: TextStyle(
-                      fontSize: 13,
-                      color: NilmaCores.texto,
-                      fontWeight: ativo ? FontWeight.w600 : FontWeight.w400)),
-            ]),
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.3,
+                      color: NilmaCores.texto)),
+              const SizedBox(height: 4),
+              const Text('Use o mesmo nome e senha do nads.',
+                  style: _estiloNota),
+              const SizedBox(height: 16),
+              const Text('Nome', style: rotulo),
+              const SizedBox(height: 6),
+              TextField(
+                controller: _nome,
+                autofocus: true,
+                style: estiloCampo,
+                cursorColor: NilmaCores.vermelho,
+                decoration: nilmaCampo(icone: Icons.person_outline_rounded),
+                onSubmitted: (_) => _focoSenha.requestFocus(),
+              ),
+              const SizedBox(height: 14),
+              const Text('Senha', style: rotulo),
+              const SizedBox(height: 6),
+              TextField(
+                controller: _senha,
+                focusNode: _focoSenha,
+                obscureText: true,
+                style: estiloCampo,
+                cursorColor: NilmaCores.vermelho,
+                decoration: nilmaCampo(icone: Icons.lock_outline_rounded),
+                onSubmitted: (_) => _entrar(),
+              ),
+              if (_erro.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Text(_erro,
+                    style: const TextStyle(
+                        fontSize: 13, color: NilmaCores.vermelho)),
+              ],
+              const SizedBox(height: 22),
+              NilmaBotao('Entrar',
+                  aoClicar: _entrar, ocupado: _ocupado, largo: true),
+              const SizedBox(height: 14),
+              const Text('Só a equipe da Nilma tem acesso.',
+                  textAlign: TextAlign.center, style: _estiloNota),
+            ],
           ),
         ),
       ),
     );
+    return LayoutBuilder(builder: (context, c) {
+      if (c.maxWidth < 640) return formulario;
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [Expanded(child: lado), Expanded(child: formulario)],
+      );
+    });
   }
 }
 
-/// O NilmaDesk Escritório: o login do nads e, depois, o menu ao lado e a tela de conectar.
+// ---------------------------------------------------------------------------------------------------------------
+// o escritório
+
+/// O NilmaDesk Escritório: o login do nads e, depois, a faixa com o cumprimento e a tela de conectar embaixo.
 class NilmaEscritorio extends StatefulWidget {
   final Widget conectar;
   final Widget cartoes;
@@ -729,72 +1000,65 @@ class _NilmaEscritorioState extends State<NilmaEscritorio> {
     NilmaSessao.iniciar();
   }
 
-  Widget _menu(NilmaUsuario u) {
-    return Container(
-      width: 196,
-      padding: const EdgeInsets.fromLTRB(10, 14, 10, 10),
-      decoration: const BoxDecoration(
-        color: NilmaCores.fundo,
-        border: Border(right: BorderSide(color: NilmaCores.borda)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 2, 8, 18),
-            child: Align(
-                alignment: Alignment.centerLeft,
-                child: Image.asset('assets/logo_light.png', height: 24)),
-          ),
-          // a lista embaixo da tela de conectar: recentes, favoritos e os da rede
-          ChangeNotifierProvider.value(
-            value: gFFI.peerTabModel,
-            child: Consumer<PeerTabModel>(builder: (context, m, _) {
-              Widget item(int aba, IconData icone, String texto) => _NilmaNav(
-                  icone: icone,
-                  texto: texto,
-                  ativo: m.currentTab == aba,
-                  aoClicar: () => m.setCurrentTab(aba));
-              return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    item(0, Icons.schedule_rounded, 'Recentes'),
-                    item(1, Icons.star_outline_rounded, 'Favoritos'),
-                    item(2, Icons.lan_outlined, 'Na rede'),
-                  ]);
-            }),
-          ),
-          const Spacer(),
-          _NilmaNav(
-              icone: Icons.tune_rounded,
-              texto: 'Ajustes',
-              aoClicar: widget.configuracoes),
+  String _cumprimento() {
+    final h = DateTime.now().hour;
+    if (h < 12) return 'Bom dia';
+    if (h < 18) return 'Boa tarde';
+    return 'Boa noite';
+  }
+
+  Widget _conta(NilmaUsuario u) {
+    return PopupMenuButton<String>(
+      tooltip: 'Conta',
+      offset: const Offset(0, 40),
+      onSelected: (v) {
+        if (v == 'sair') NilmaSessao.sair();
+        if (v == 'ajustes') widget.configuracoes();
+      },
+      itemBuilder: (context) => const [
+        PopupMenuItem(value: 'ajustes', child: Text('Ajustes')),
+        PopupMenuItem(value: 'sair', child: Text('Sair')),
+      ],
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(3, 3, 10, 3),
+        decoration: BoxDecoration(
+          color: const Color(0x24FFFFFF),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: const Color(0x38FFFFFF)),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
           Container(
-            margin: const EdgeInsets.only(top: 8),
-            padding: const EdgeInsets.fromLTRB(8, 10, 8, 0),
+            width: 28,
+            height: 28,
+            alignment: Alignment.center,
             decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: NilmaCores.borda))),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(u.nome,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 12.5, color: NilmaCores.texto)),
-                InkWell(
-                  onTap: () => NilmaSessao.sair(),
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 2),
-                    child: Text('Sair',
-                        style: TextStyle(
-                            fontSize: 12.5, color: NilmaCores.vermelho)),
-                  ),
-                ),
+              color: Colors.white,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(color: Color(0x40000000), blurRadius: 8, offset: Offset(0, 2)),
               ],
             ),
+            child: Text(u.iniciais,
+                style: const TextStyle(
+                    color: NilmaCores.vermelho,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800)),
           ),
-        ],
+          const SizedBox(width: 8),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 160),
+            child: Text(u.nome,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600)),
+          ),
+          const SizedBox(width: 4),
+          const Icon(Icons.keyboard_arrow_down_rounded,
+              size: 16, color: Colors.white),
+        ]),
       ),
     );
   }
@@ -815,94 +1079,270 @@ class _NilmaEscritorioState extends State<NilmaEscritorio> {
       }
       final u = NilmaSessao.usuario.value;
       if (u == null) return const NilmaLogin();
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _menu(u),
-          Expanded(
-            child: Container(
-              color: Colors.white,
+      const alturaFaixa = 150.0;
+      const sobe = 50.0;
+      final nome = u.primeiroNome;
+      return Container(
+        color: NilmaCores.fundo,
+        child: Stack(children: [
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: alturaFaixa,
+            child: NilmaFaixa(
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 0),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(24, 20, 24, 0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Conectar',
-                            style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w600,
-                                color: NilmaCores.texto)),
-                        SizedBox(height: 3),
-                        Text('Digite o ID que aparece no NilmaDesk do cliente.',
-                            style: _estiloSec),
-                      ],
-                    ),
-                  ),
-                  Expanded(child: widget.conectar),
-                  Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
-                      child: widget.cartoes),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 6, 24, 10),
-                    child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: loadPowered(context)),
-                  ),
+                  Row(children: [nilmaMarca(), const Spacer(), _conta(u)]),
+                  const SizedBox(height: 14),
+                  Text(nome.isEmpty ? _cumprimento() : '${_cumprimento()}, $nome',
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 26,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.4)),
+                  const SizedBox(height: 2),
+                  const Text('Em qual cliente você vai entrar hoje?',
+                      style:
+                          TextStyle(color: Color(0xE0FFFFFF), fontSize: 13.5)),
                 ],
               ),
             ),
           ),
-        ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, alturaFaixa - sobe, 18, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: widget.conectar),
+                widget.cartoes,
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Center(child: loadPowered(context)),
+                ),
+              ],
+            ),
+          ),
+        ]),
       );
     });
   }
 }
 
-/// A escolha de como conectar no escritório: Tela, Arquivos ou Terminal.
+/// A tela de conectar do escritório (montada dentro da ConnectionPage, que tem o campo do ID):
+/// o cartão de entrar e os atalhos lado a lado, e a lista dos atendimentos embaixo.
+Widget nilmaLayoutConectar(
+    {required Widget campo,
+    required Widget lista,
+    required VoidCallback aoEscolherArquivos,
+    required VoidCallback configuracoes}) {
+  final entrar = NilmaCartaoBranco(
+    padding: const EdgeInsets.all(20),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Text('Entrar no computador do cliente',
+            style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: NilmaCores.texto)),
+        const SizedBox(height: 3),
+        const Text('Peça o ID e a senha que aparecem no NilmaDesk do cliente.',
+            style: _estiloNota),
+        const SizedBox(height: 14),
+        campo,
+      ],
+    ),
+  );
+  final atalhos = ChangeNotifierProvider.value(
+    value: gFFI.peerTabModel,
+    child: Consumer<PeerTabModel>(builder: (context, m, _) {
+      Widget item(Color a, Color b, IconData icone, String titulo, String sub,
+              VoidCallback aoClicar) =>
+          InkWell(
+            onTap: aoClicar,
+            borderRadius: BorderRadius.circular(10),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 8, 16, 8),
+              child: Row(children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [a, b]),
+                  ),
+                  child: Icon(icone, size: 19, color: Colors.white),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(titulo,
+                          style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: NilmaCores.texto)),
+                      Text(sub,
+                          style: const TextStyle(
+                              fontSize: 12.5, color: NilmaCores.sec)),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right_rounded,
+                    size: 18, color: NilmaCores.ter),
+              ]),
+            ),
+          );
+      return NilmaCartaoBranco(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(18, 16, 18, 4),
+              child: Text('Atalhos',
+                  style: TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w700,
+                      color: NilmaCores.texto)),
+            ),
+            item(const Color(0xFFF0B550), const Color(0xFFDB9628),
+                Icons.star_rounded, 'Favoritos', 'Os clientes marcados',
+                () => m.setCurrentTab(1)),
+            item(const Color(0xFF45C4D4), const Color(0xFF2499AA),
+                Icons.lan_outlined, 'Na rede', 'Computadores do escritório',
+                () => m.setCurrentTab(2)),
+            item(const Color(0xFFAC94F5), const Color(0xFF8466E6),
+                Icons.insert_drive_file_outlined, 'Arquivos',
+                'Enviar e receber do cliente', aoEscolherArquivos),
+            item(const Color(0xFF9EA7B5), const Color(0xFF7B8594),
+                Icons.tune_rounded, 'Ajustes', 'Tela, som e segurança',
+                configuracoes),
+          ],
+        ),
+      );
+    }),
+  );
+  final recentes = ChangeNotifierProvider.value(
+    value: gFFI.peerTabModel,
+    child: Consumer<PeerTabModel>(builder: (context, m, _) {
+      final titulo = m.currentTab == 1
+          ? 'Favoritos'
+          : m.currentTab == 2
+              ? 'Na rede'
+              : 'Atendimentos recentes';
+      return NilmaCartaoBranco(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 14, 14, 4),
+              child: Row(children: [
+                Expanded(
+                  child: Text(titulo,
+                      style: const TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w700,
+                          color: NilmaCores.texto)),
+                ),
+                if (m.currentTab != 0)
+                  TextButton(
+                    onPressed: () => m.setCurrentTab(0),
+                    style: TextButton.styleFrom(
+                        foregroundColor: NilmaCores.vermelho),
+                    child: const Text('Ver recentes'),
+                  ),
+              ]),
+            ),
+            Expanded(
+                child: Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                    child: lista)),
+          ],
+        ),
+      );
+    }),
+  );
+  return LayoutBuilder(builder: (context, c) {
+    final larga = c.maxWidth >= 680;
+    final cima = larga
+        ? Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(flex: 12, child: entrar),
+              const SizedBox(width: 12),
+              Expanded(flex: 10, child: atalhos),
+            ],
+          )
+        : entrar;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        cima,
+        const SizedBox(height: 12),
+        Expanded(child: recentes),
+      ],
+    );
+  });
+}
+
+/// A escolha de como conectar no escritório: Tela, Arquivos ou Terminal (um seletor só).
 class NilmaModo extends StatelessWidget {
   final RxInt modo;
   const NilmaModo({Key? key, required this.modo}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    Widget opcao(int i, IconData icone, String texto) => Obx(() {
-          final on = modo.value == i;
-          return InkWell(
-            onTap: () => modo.value = i,
-            child: Container(
-              height: 34,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                color: on ? NilmaCores.vermelhoClaro : Colors.white,
-                border: i == 0
-                    ? null
-                    : const Border(
-                        left: BorderSide(color: NilmaCores.borda2)),
+    Widget opcao(int i, IconData icone, String texto) => Expanded(
+          child: Obx(() {
+            final on = modo.value == i;
+            return InkWell(
+              onTap: () => modo.value = i,
+              borderRadius: BorderRadius.circular(9),
+              child: Container(
+                height: 32,
+                decoration: BoxDecoration(
+                  color: on ? Colors.white : Colors.transparent,
+                  borderRadius: BorderRadius.circular(9),
+                  boxShadow: on
+                      ? const [
+                          BoxShadow(color: Color(0x1F000000), blurRadius: 3, offset: Offset(0, 1))
+                        ]
+                      : null,
+                ),
+                child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(icone,
+                          size: 15,
+                          color: on ? NilmaCores.vermelho : NilmaCores.sec),
+                      const SizedBox(width: 6),
+                      Text(texto,
+                          style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: on ? NilmaCores.vermelho : NilmaCores.sec)),
+                    ]),
               ),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(icone,
-                    size: 15,
-                    color: on ? NilmaCores.vermelho : NilmaCores.sec),
-                const SizedBox(width: 6),
-                Text(texto,
-                    style: TextStyle(
-                        fontSize: 12.5,
-                        color: on ? NilmaCores.vermelho : NilmaCores.sec,
-                        fontWeight: on ? FontWeight.w600 : FontWeight.w400)),
-              ]),
-            ),
-          );
-        });
+            );
+          }),
+        );
     return Container(
+      padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        border: Border.all(color: NilmaCores.borda2),
-        borderRadius: BorderRadius.circular(6),
+        color: const Color(0xFFF1EFEE),
+        borderRadius: BorderRadius.circular(12),
       ),
-      clipBehavior: Clip.antiAlias,
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
+      child: Row(children: [
         opcao(0, Icons.desktop_windows_outlined, 'Tela'),
         opcao(1, Icons.insert_drive_file_outlined, 'Arquivos'),
         opcao(2, Icons.terminal_rounded, 'Terminal'),
