@@ -384,7 +384,14 @@ class _ConnectionPageState extends State<ConnectionPage>
       child: Ink(
         child: Column(
           children: [
-            getConnectionPageTitle(context, false).marginOnly(bottom: 15),
+            (bind.isOutgoingOnly()
+                    // NilmaDesk Escritório
+                    ? Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text('Entrar no computador do cliente',
+                            style: Theme.of(context).textTheme.titleLarge))
+                    : getConnectionPageTitle(context, false))
+                .marginOnly(bottom: 15),
             Row(
               children: [
                 Expanded(
@@ -464,7 +471,9 @@ class _ConnectionPageState extends State<ConnectionPage>
                               counterText: '',
                               hintText: _idInputFocused.value
                                   ? null
-                                  : translate('Enter Remote ID'),
+                                  : (bind.isOutgoingOnly()
+                                      ? 'ID do cliente'
+                                      : translate('Enter Remote ID')),
                               contentPadding: const EdgeInsets.symmetric(
                                   horizontal: 15, vertical: 13)),
                           controller: fieldTextEditingController,
@@ -556,7 +565,9 @@ class _ConnectionPageState extends State<ConnectionPage>
                     onPressed: () {
                       onConnect();
                     },
-                    child: Text(translate("Connect")),
+                    child: Text(bind.isOutgoingOnly()
+                        ? 'Entrar'
+                        : translate("Connect")),
                   ),
                 ),
                 const SizedBox(width: 8),

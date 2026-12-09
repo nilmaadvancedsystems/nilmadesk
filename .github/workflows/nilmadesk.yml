@@ -21,10 +21,45 @@ jobs:
   generate-bridge:
     uses: ./.github/workflows/bridge.yml
 
-  windows:
-    name: NilmaDesk x64
+  # confere o código Dart em poucos minutos, antes da compilação longa
+  analisar:
+    name: Conferir o Dart
     needs: [generate-bridge]
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - name: Restore bridge files
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: bridge-artifact
+          path: ./
+
+      - name: Install flutter
+        uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225 # v2.12.0
+        with:
+          channel: "stable"
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+
+      - name: flutter analyze
+        run: |
+          cd flutter
+          flutter pub get
+          flutter analyze --no-fatal-infos --no-fatal-warnings lib/desktop/pages/nilma_desk.dart lib/desktop/pages/desktop_home_page.dart lib/desktop/pages/connection_page.dart lib/common.dart
+
+  windows:
+    name: ${{ matrix.programa.nome }}
+    needs: [generate-bridge, analisar]
     runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        programa:
+          - { nome: "NilmaDesk (cliente)", tipo: incoming, arquivo: NilmaDesk.exe, artefato: NilmaDesk-cliente }
+          - { nome: "NilmaDesk Escritório", tipo: outgoing, arquivo: NilmaDesk-Escritorio.exe, artefato: NilmaDesk-escritorio }
+    env:
+      NILMADESK_CONN_TYPE: ${{ matrix.programa.tipo }}
     steps:
       - name: Export GitHub Actions cache environment variables
         uses: actions/github-script@d7906e4ad0b1822421a7e6a35d5ca353c962f410 # v6
@@ -82,7 +117,7 @@ jobs:
 
       - uses: Swatinem/rust-cache@e18b497796c12c097a38f9edb9d0641fb99eee32 # v2
         with:
-          prefix-key: windows-2022
+          prefix-key: windows-2022-${{ matrix.programa.tipo }}
 
       - name: Setup vcpkg with Github Actions binary cache
         uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11
@@ -163,12 +198,12 @@ jobs:
           python3 ./generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/rustdesk.exe
           popd
           mkdir -p ./SignOutput
-          mv ./target/release/rustdesk-portable-packer.exe ./SignOutput/NilmaDesk.exe
-          sha256sum ./SignOutput/NilmaDesk.exe
+          mv ./target/release/rustdesk-portable-packer.exe "./SignOutput/${{ matrix.programa.arquivo }}"
+          sha256sum "./SignOutput/${{ matrix.programa.arquivo }}"
 
       - name: Upload NilmaDesk
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: NilmaDesk-windows-x64
-          path: ./SignOutput/NilmaDesk.exe
+          name: ${{ matrix.programa.artefato }}
+          path: ./SignOutput/${{ matrix.programa.arquivo }}
           if-no-files-found: error
