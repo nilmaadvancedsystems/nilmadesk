@@ -1,0 +1,13 @@
+# NilmaDesk
+
+O NilmaDesk é o RustDesk 1.5.3 (https://github.com/rustdesk/rustdesk, AGPL-3.0) com a marca da Nilma Contabilidade,
+para o suporte remoto aos clientes do escritório. Mudanças feitas em 09/12/2026:
+
+- nome do programa "NilmaDesk", com o servidor e a chave pública do escritório dentro
+  (no `libs/hbb_common`, que aponta para https://github.com/nilmaadvancedsystems/nilmadesk-hbb_common, ramo `nilmadesk`);
+- ícones e logos da Nilma (`res/*.ico`, `res/*.png`, `flutter/windows/runner/resources/app_icon.ico`,
+  `flutter/assets/icon.png`, `flutter/assets/logo_light.png`, `flutter/assets/logo_dark.png`);
+- nome e descrição do executável (`Cargo.toml`, `flutter/windows/runner/Runner.rc`);
+- compilação só para Windows 64 bits (`.github/workflows/nilmadesk.yml`); as outras compilações foram tiradas.
+
+O código continua sob a AGPL-3.0, como o do RustDesk.
