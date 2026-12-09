@@ -612,8 +612,9 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                 begin: Alignment.centerLeft,
                 end: Alignment.centerRight,
                 colors: [
-                  Color.fromARGB(255, 226, 66, 188),
-                  Color.fromARGB(255, 244, 114, 124),
+                  // NilmaDesk: vermelho da Nilma
+                  Color.fromARGB(255, 142, 31, 36),
+                  Color.fromARGB(255, 200, 54, 61),
                 ],
               )),
               padding: EdgeInsets.all(20),

@@ -8,6 +8,8 @@ para o suporte remoto aos clientes do escritório. Mudanças feitas em 09/12/202
 - ícones e logos da Nilma (`res/*.ico`, `res/*.png`, `flutter/windows/runner/resources/app_icon.ico`,
   `flutter/assets/icon.png`, `flutter/assets/logo_light.png`, `flutter/assets/logo_dark.png`);
 - nome e descrição do executável (`Cargo.toml`, `flutter/windows/runner/Runner.rc`);
+- cores da Nilma no lugar do azul e do rosa (`flutter/lib/common.dart`, `flutter/lib/desktop/pages/desktop_home_page.dart`) e
+  sem o aviso de "configure seu próprio servidor" (`flutter/lib/desktop/pages/connection_page.dart`);
 - compilação só para Windows 64 bits (`.github/workflows/nilmadesk.yml`); as outras compilações foram tiradas.
 
 O código continua sob a AGPL-3.0, como o do RustDesk.
