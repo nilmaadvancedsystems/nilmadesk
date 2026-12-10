@@ -594,20 +594,20 @@ class QualityMonitor extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _row("Speed", qualityMonitorModel.data.speed ?? '-'),
-                      _row("FPS", qualityMonitorModel.data.fps ?? '-'),
+                      _row(_pt("Speed", "Velocidade"), qualityMonitorModel.data.speed ?? '-'),
+                      _row(_pt("FPS", "Quadros/s"), qualityMonitorModel.data.fps ?? '-'),
                       // let delay be 0 if fps is 0
                       _row(
-                          "Delay",
+                          _pt("Delay", "Atraso"),
                           "${qualityMonitorModel.data.delay == null ? '-' : (qualityMonitorModel.data.fps ?? "").replaceAll(' ', '').replaceAll('0', '').isEmpty ? 0 : qualityMonitorModel.data.delay}ms",
                           rightColor: Colors.green),
-                      _row("Target Bitrate",
+                      _row(_pt("Target Bitrate", "Taxa alvo"),
                           "${qualityMonitorModel.data.targetBitrate ?? '-'}kb"),
                       _row(
                           "Codec", qualityMonitorModel.data.codecFormat ?? '-'),
-                      _row("Chroma", qualityMonitorModel.data.chroma ?? '-'),
+                      _row(_pt("Chroma", "Cor"), qualityMonitorModel.data.chroma ?? '-'),
                       if (qualityMonitorModel.webrtcTransport != null)
-                        _row("Transport",
+                        _row(_pt("Transport", "Transporte"),
                             qualityMonitorModel.webrtcTransport!),
                     ],
                   ),
@@ -675,3 +675,7 @@ class BlockableOverlay extends StatelessWidget {
     return Overlay(key: state.key, initialEntries: initialEntries);
   }
 }
+
+// NilmaDesk: o monitor de qualidade em português
+String _pt(String en, String pt) =>
+    (bind.isIncomingOnly() || bind.isOutgoingOnly()) ? pt : en;
