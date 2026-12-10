@@ -1359,6 +1359,11 @@ pub fn get_local_option(key: &str) -> String {
         || key == keys::OPTION_ENABLE_WEBRTC
     {
         if v.is_empty() {
+            // NilmaDesk: com o servidor próprio, a ligação direta por UDP e por IPv6 fica ligada (assim menos
+            // atendimentos passam pelo repasse nos EUA); o WebRTC, experimental, continua desligado
+            if is_custom_client() && key != keys::OPTION_ENABLE_WEBRTC {
+                return "Y".to_owned();
+            }
             if !is_public(&Config::get_rendezvous_server()) {
                 return "N".to_owned();
             }
