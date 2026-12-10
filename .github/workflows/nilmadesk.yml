@@ -92,10 +92,18 @@ jobs:
           architecture: x64
 
       - name: Replace engine with rustdesk custom flutter engine
+        # teimosa: tenta de novo quando o download do Flutter ou da peça do motor engasga (falhou 3 vezes em 09 e 10/12)
         run: |
-          flutter doctor -v
-          flutter precache --windows
-          Invoke-WebRequest -Uri https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip -OutFile windows-x64-release.zip
+          $ErrorActionPreference = 'Continue'
+          $ok = $false
+          for ($i = 1; $i -le 6 -and -not $ok; $i++) {
+            flutter precache --windows
+            if ($LASTEXITCODE -eq 0) { $ok = $true } else { Write-Host "precache falhou (tentativa $i)"; Start-Sleep -Seconds (15 * $i) }
+          }
+          if (-not $ok) { throw 'flutter precache falhou 6 vezes' }
+          curl.exe -fL --retry 10 --retry-delay 10 --retry-all-errors --connect-timeout 30 -o windows-x64-release.zip https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip
+          if ($LASTEXITCODE -ne 0 -or (Get-Item windows-x64-release.zip).Length -lt 1MB) { throw 'não baixei o motor' }
+          $ErrorActionPreference = 'Stop'
           Expand-Archive -Path windows-x64-release.zip -DestinationPath windows-x64-release
           mv -Force windows-x64-release/*  C:/hostedtoolcache/windows/flutter/stable-${{ env.FLUTTER_VERSION }}-x64/bin/cache/artifacts/engine/windows-x64-release/
 
