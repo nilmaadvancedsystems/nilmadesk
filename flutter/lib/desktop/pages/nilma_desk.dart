@@ -518,8 +518,8 @@ class _NilmaDado extends StatelessWidget {
 /// O conteúdo da janela do cliente (vai dentro da coluna que dá o tamanho da janela).
 List<Widget> nilmaTelaDoCliente(BuildContext context,
     {required Widget cartoesDeAjuda, VoidCallback? aoMudar}) {
-  const alturaFaixa = 150.0;
-  const sobe = 54.0;
+  const alturaFaixa = 172.0; // o cartão sobe na faixa sem cobrir o texto
+  const sobe = 50.0;
   return [
     Stack(children: [
       const Positioned(
@@ -1139,8 +1139,8 @@ class _NilmaEscritorioState extends State<NilmaEscritorio> {
       final u = NilmaSessao.usuario.value;
       if (u == null) return const NilmaLogin();
       if (nilmaAjustesAberto.value) return NilmaAjustes(usuario: u);
-      const alturaFaixa = 150.0;
-      const sobe = 50.0;
+      const alturaFaixa = 180.0; // o cartão sobe na faixa sem cobrir o texto
+      const sobe = 46.0;
       final nome = u.primeiroNome;
       return Container(
         color: NilmaCores.fundo,
@@ -1654,8 +1654,8 @@ class _NilmaConexaoState extends State<NilmaConexao> {
             : 'A Nilma está no\nseu computador';
     final mostraPermissoes = !terminou &&
         (tipo == ClientType.remote || tipo == ClientType.camera);
-    const alturaFaixa = 132.0;
-    const sobe = 40.0;
+    const alturaFaixa = 152.0; // o cartão sobe na faixa sem cobrir o texto
+    const sobe = 38.0;
     const linha = Divider(height: 1, color: NilmaCores.linha);
 
     final cartao = NilmaCartaoBranco(
