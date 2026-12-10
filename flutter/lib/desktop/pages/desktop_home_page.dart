@@ -603,11 +603,18 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     }
     if (bind.isIncomingOnly() || bind.isOutgoingOnly()) {
       // NilmaDesk: o aviso no visual sóbrio (nilma_desk.dart)
+      // o aviso de instalar do escritório vem sem texto no RustDesk: aqui ele explica
+      final instalarEscritorio =
+          bind.isOutgoingOnly() && btnText == 'Install' && content.isEmpty;
       return nilmaCartao(
-          titulo: title.isEmpty ? '' : translate(title),
-          texto: content == 'install_tip'
-              ? 'Instale para o atendimento funcionar sempre, até nas janelas do administrador.'
-              : (content.isEmpty ? '' : translate(content)),
+          titulo: instalarEscritorio
+              ? 'Instale o NilmaDesk Escritório'
+              : (title.isEmpty ? '' : translate(title)),
+          texto: instalarEscritorio
+              ? 'Assim ele fica no menu Iniciar e você não precisa abrir pelo arquivo baixado.'
+              : content == 'install_tip'
+                  ? 'Instale para o atendimento funcionar sempre, até nas janelas do administrador.'
+                  : (content.isEmpty ? '' : translate(content)),
           botao: btnText == 'Install' ? 'Instalar' : translate(btnText),
           aoClicar: onPressed);
     }
