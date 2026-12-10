@@ -22,6 +22,7 @@ import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:window_manager/window_manager.dart';
 
 class NilmaCores {
   static const vermelho = Color(0xFFC0272D);
@@ -1747,6 +1748,325 @@ class _NilmaAjustesState extends State<NilmaAjustes> {
                 ),
               ),
             ),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// o aviso no computador do cliente (a janela de aceitar do RustDesk, o "connection manager")
+
+class NilmaConexao extends StatefulWidget {
+  final Client client;
+  const NilmaConexao({Key? key, required this.client}) : super(key: key);
+
+  @override
+  State<NilmaConexao> createState() => _NilmaConexaoState();
+}
+
+class _NilmaConexaoState extends State<NilmaConexao> {
+  Timer? _relogio;
+  int _segundos = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _relogio = Timer.periodic(const Duration(seconds: 1), (_) {
+      final c = widget.client;
+      if (c.authorized && !c.disconnected && mounted) {
+        setState(() => _segundos++);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _relogio?.cancel();
+    super.dispose();
+  }
+
+  String get _tempo {
+    final m = _segundos ~/ 60;
+    final s = _segundos % 60;
+    return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
+  }
+
+  String _iniciais(String nome) {
+    final p = nome
+        .trim()
+        .split(RegExp(r'[\s.@_-]+'))
+        .where((x) => x.isNotEmpty)
+        .toList();
+    if (p.isEmpty) return '?';
+    return (p.first[0] + (p.length > 1 ? p[1][0] : '')).toUpperCase();
+  }
+
+  Widget _permissao(bool ligada, IconData icone, String texto, String nome,
+      ValueChanged<bool> guardar) {
+    final podeMudar = bind.mainGetBuildinOption(
+            key: kOptionEnablePermChangeInAcceptWindow) !=
+        'N';
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: !podeMudar
+            ? null
+            : () {
+                final novo = !ligada;
+                bind.cmSwitchPermission(
+                    connId: widget.client.id, name: nome, enabled: novo);
+                setState(() => guardar(novo));
+              },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: ligada ? NilmaCores.vermelhoClaro : const Color(0xFFF1EFEE),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icone,
+                  size: 19,
+                  color: ligada ? NilmaCores.vermelho : NilmaCores.ter),
+            ),
+            const SizedBox(height: 5),
+            Text(texto,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 11, color: NilmaCores.sec)),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.client;
+    final tipo = c.type_();
+    final rotuloTipo = tipo == ClientType.file
+        ? 'Arquivos'
+        : tipo == ClientType.terminal
+            ? 'Terminal'
+            : tipo == ClientType.camera
+                ? 'Câmera'
+                : 'Tela';
+    final pedindo = !c.authorized;
+    final terminou = c.authorized && c.disconnected;
+    final titulo = pedindo
+        ? 'A Nilma quer acessar\neste computador'
+        : terminou
+            ? 'O atendimento\nterminou'
+            : 'A Nilma está no\nseu computador';
+    final mostraPermissoes = !terminou &&
+        (tipo == ClientType.remote || tipo == ClientType.camera);
+    const alturaFaixa = 132.0;
+    const sobe = 40.0;
+    const linha = Divider(height: 1, color: NilmaCores.linha);
+
+    final cartao = NilmaCartaoBranco(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+            child: Row(children: [
+              Container(
+                width: 38,
+                height: 38,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                    color: NilmaCores.vermelho, shape: BoxShape.circle),
+                child: Text(_iniciais(c.name),
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13)),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(c.name.isEmpty ? 'Escritório' : c.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: NilmaCores.texto)),
+                    Text('Escritório · ID ${c.peerId}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 11.5, color: NilmaCores.sec)),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                decoration: BoxDecoration(
+                    color: NilmaCores.vermelhoClaro,
+                    borderRadius: BorderRadius.circular(999)),
+                child: Text(rotuloTipo,
+                    style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: NilmaCores.vermelho)),
+              ),
+            ]),
+          ),
+          if (!pedindo) ...[
+            linha,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+              child: Row(children: [
+                Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: terminou ? NilmaCores.ter : NilmaCores.verde,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(terminou ? 'Desconectada' : 'Conectada agora',
+                      style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: terminou
+                              ? NilmaCores.sec
+                              : NilmaCores.verdeEscuro)),
+                ),
+                Text(_tempo,
+                    style: const TextStyle(
+                        fontSize: 12, color: NilmaCores.ter)),
+              ]),
+            ),
+          ],
+          if (mostraPermissoes) ...[
+            linha,
+            if (pedindo)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 10, 16, 0),
+                child: Text('O QUE A NILMA PODE FAZER',
+                    style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.2,
+                        color: NilmaCores.ter)),
+              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
+              child: Row(children: [
+                _permissao(c.keyboard, Icons.mouse_outlined, 'Mouse e\nteclado',
+                    'keyboard', (v) => c.keyboard = v),
+                _permissao(c.clipboard, Icons.content_paste_rounded,
+                    'Copiar e\ncolar', 'clipboard', (v) => c.clipboard = v),
+                _permissao(c.audio, Icons.volume_up_outlined, 'Som', 'audio',
+                    (v) => c.audio = v),
+                _permissao(c.file, Icons.insert_drive_file_outlined, 'Arquivos',
+                    'file', (v) => c.file = v),
+              ]),
+            ),
+          ],
+        ],
+      ),
+    );
+
+    Widget botaoContorno(String texto, VoidCallback aoClicar,
+            {bool vermelho = false}) =>
+        OutlinedButton(
+          onPressed: aoClicar,
+          style: OutlinedButton.styleFrom(
+            foregroundColor: vermelho ? NilmaCores.vermelho : NilmaCores.texto,
+            backgroundColor: Colors.white,
+            minimumSize: const Size(0, 44),
+            side: BorderSide(
+                color: vermelho
+                    ? const Color(0x59C0272D)
+                    : const Color(0x24000000),
+                width: 1.5),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            textStyle:
+                const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+          ),
+          child: Text(texto),
+        );
+
+    final Widget botoes;
+    if (pedindo) {
+      botoes = Row(children: [
+        Expanded(
+            child: botaoContorno('Recusar',
+                () => bind.cmCloseConnection(connId: c.id))),
+        const SizedBox(width: 10),
+        Expanded(
+          child: NilmaBotao('Aceitar', largo: true, aoClicar: () {
+            Provider.of<ServerModel>(context, listen: false)
+                .sendLoginResponse(c, true);
+          }),
+        ),
+      ]);
+    } else if (terminou) {
+      botoes = SizedBox(
+        width: double.infinity,
+        child: botaoContorno('Fechar', () async {
+          await bind.cmRemoveDisconnectedConnection(connId: c.id);
+          if (await bind.cmGetClientsLength() == 0) {
+            windowManager.close();
+          }
+        }),
+      );
+    } else {
+      botoes = SizedBox(
+        width: double.infinity,
+        child: botaoContorno(
+            'Encerrar acesso', () => bind.cmCloseConnection(connId: c.id),
+            vermelho: true),
+      );
+    }
+
+    return Container(
+      color: NilmaCores.fundo,
+      child: Stack(children: [
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: alturaFaixa,
+          child: NilmaFaixa(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                nilmaMarca(),
+                const SizedBox(height: 10),
+                Text(titulo,
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 19,
+                        height: 1.2,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.3)),
+              ],
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(10, alturaFaixa - sobe, 10, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              cartao,
+              const Spacer(),
+              botoes,
+            ],
           ),
         ),
       ]),

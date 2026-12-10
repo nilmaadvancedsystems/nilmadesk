@@ -1,3 +1,4 @@
+import 'package:flutter_hbb/desktop/pages/nilma_desk.dart';
 import 'dart:convert';
 import 'dart:async';
 
@@ -322,6 +323,28 @@ class ToolbarState {
     bind.setLocalFlutterOption(
         k: kOptionRemoteMenubarState, v: jsonEncode({'pin': _pin.value}));
   }
+}
+
+// NilmaDesk: os botões da barra no visual da Nilma (fundo branco, ícone cinza, vermelho no mouse em cima);
+// o de encerrar (e o de gravar, gravando) continua vermelho
+Color? _nilmaFundo(Color? cor, bool hover, Color? corHover) {
+  if (!bind.isOutgoingOnly()) return hover ? corHover : cor;
+  if (cor == _ToolbarTheme.redColor) {
+    return hover ? const Color(0xFF9C1F24) : NilmaCores.vermelho;
+  }
+  if (cor == _ToolbarTheme.inactiveColor) {
+    return hover ? const Color(0xFFF1EFEE) : Colors.transparent;
+  }
+  return hover ? NilmaCores.vermelhoClaro : Colors.transparent;
+}
+
+Widget _nilmaIcone(Widget icone, Color? cor, bool hover) {
+  if (!bind.isOutgoingOnly() || cor == _ToolbarTheme.redColor) return icone;
+  final c = cor == _ToolbarTheme.inactiveColor
+      ? const Color(0xFF9A9A9A)
+      : (hover ? NilmaCores.vermelho : const Color(0xFF444444));
+  return ColorFiltered(
+      colorFilter: ColorFilter.mode(c, BlendMode.srcIn), child: icone);
 }
 
 class _ToolbarTheme {
@@ -852,7 +875,8 @@ class _RemoteToolbarState extends State<RemoteToolbar> {
     }
     if (!isWeb) toolbarItems.add(_RecordMenu());
     toolbarItems.add(_CloseMenu(id: widget.id, ffi: widget.ffi));
-    final toolbarBorderRadius = BorderRadius.all(Radius.circular(4.0));
+    final toolbarBorderRadius = BorderRadius.all(
+        Radius.circular(bind.isOutgoingOnly() ? 14.0 : 4.0));
     // innerAxis: how the toolbar icons themselves flow.
     // outerAxis: how the toolbar block and the handle stack against each other
     // (perpendicular to the dock edge, so the handle hangs off the interior face).
@@ -865,11 +889,13 @@ class _RemoteToolbarState extends State<RemoteToolbar> {
       elevation: _ToolbarTheme.elevation,
       shadowColor: MyTheme.color(context).shadow,
       borderRadius: toolbarBorderRadius,
-      color: Theme.of(context)
-          .menuBarTheme
-          .style
-          ?.backgroundColor
-          ?.resolve(MaterialState.values.toSet()),
+      color: bind.isOutgoingOnly()
+          ? Colors.white
+          : Theme.of(context)
+              .menuBarTheme
+              .style
+              ?.backgroundColor
+              ?.resolve(MaterialState.values.toSet()),
       child: SingleChildScrollView(
         scrollDirection: innerAxis,
         child: Theme(
@@ -3084,9 +3110,9 @@ class _IconMenuButtonState extends State<_IconMenuButton> {
                     decoration: BoxDecoration(
                       borderRadius:
                           BorderRadius.circular(_ToolbarTheme.iconRadius),
-                      color: hover ? widget.hoverColor : widget.color,
+                      color: _nilmaFundo(widget.color, hover, widget.hoverColor),
                     ),
-                    child: icon)),
+                    child: _nilmaIcone(icon, widget.color, hover))),
           )),
     ).marginSymmetric(
         horizontal: widget.hMargin ?? _ToolbarTheme.buttonHMargin,
@@ -3167,9 +3193,10 @@ class _IconSubmenuButtonState extends State<_IconSubmenuButton> {
                         decoration: BoxDecoration(
                           borderRadius:
                               BorderRadius.circular(_ToolbarTheme.iconRadius),
-                          color: hover ? widget.hoverColor : widget.color,
+                          color: _nilmaFundo(
+                              widget.color, hover, widget.hoverColor),
                         ),
-                        child: icon))),
+                        child: _nilmaIcone(icon, widget.color, hover)))),
             menuChildren: widget
                 .menuChildrenGetter(this)
                 .map((e) => _buildPointerTrackWidget(e, widget.ffi))

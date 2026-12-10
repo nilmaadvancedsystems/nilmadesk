@@ -1,5 +1,6 @@
 // original cm window in Sciter version.
 
+import 'package:flutter_hbb/desktop/pages/nilma_desk.dart';
 import 'dart:async';
 import 'dart:math';
 
@@ -361,6 +362,12 @@ class ConnectionManagerState extends State<ConnectionManager>
 }
 
 Widget buildConnectionCard(Client client) {
+  if (bind.isIncomingOnly()) {
+    // NilmaDesk: o aviso no visual da Nilma (nilma_desk.dart)
+    return Consumer<ServerModel>(
+        builder: (context, value, child) =>
+            NilmaConexao(key: ValueKey(client.id), client: client));
+  }
   return Consumer<ServerModel>(
     builder: (context, value, child) => Column(
       mainAxisAlignment: MainAxisAlignment.start,
