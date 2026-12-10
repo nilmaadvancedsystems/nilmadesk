@@ -273,8 +273,7 @@ class _InstallPageBodyState extends State<_InstallPageBody>
                                   fontSize: 12.5, color: NilmaCores.sec)),
                         ),
                         TextButton(
-                          onPressed: () => launchUrlString(
-                              'https://github.com/nilmaadvancedsystems/nilmadesk'),
+                          onPressed: () => nilmaMostrarTermos(context),
                           style: TextButton.styleFrom(
                               foregroundColor: NilmaCores.vermelho),
                           child: const Text('Ver os termos'),

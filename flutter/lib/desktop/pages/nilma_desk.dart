@@ -1865,3 +1865,51 @@ class _NilmaConexaoState extends State<NilmaConexao> {
   }
 }
 
+/// Os termos de uso do NilmaDesk, numa janela dentro do programa (sem abrir o navegador).
+void nilmaMostrarTermos(BuildContext context) {
+  const paragrafos = [
+    'O NilmaDesk é o programa de suporte remoto da Nilma Contabilidade.',
+    '• Ninguém entra no seu computador sem que você aceite o pedido na tela, e você pode encerrar o acesso a qualquer momento.',
+    '• A conexão passa pelo servidor da Nilma Contabilidade e é criptografada de ponta a ponta.',
+    '• O NilmaDesk não guarda o que aparece na sua tela. Gravações só acontecem quando o escritório liga essa opção, e ficam no computador do escritório.',
+    '• Use o NilmaDesk somente para os atendimentos da Nilma Contabilidade.',
+    'O NilmaDesk é um programa de código aberto, distribuído sob a licença GNU AGPL-3.0, sem garantia de qualquer tipo. O código-fonte está disponível em github.com/nilmaadvancedsystems/nilmadesk.',
+  ];
+  showDialog(
+    context: context,
+    builder: (context) => AlertDialog(
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      title: const Text('Termos de uso do NilmaDesk',
+          style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: NilmaCores.texto)),
+      content: SizedBox(
+        width: 460,
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final p in paragrafos)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: SelectableText(p,
+                      style: const TextStyle(
+                          fontSize: 13.5,
+                          height: 1.45,
+                          color: NilmaCores.texto)),
+                ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        NilmaBotao('Entendi',
+            altura: 40, aoClicar: () => Navigator.of(context).pop()),
+      ],
+    ),
+  );
+}
+

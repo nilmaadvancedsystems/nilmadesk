@@ -2683,9 +2683,8 @@ class _AboutState extends State<_About> {
                       .marginSymmetric(vertical: 4.0)),
               if (_nilmaApp)
                 InkWell(
-                    onTap: () => launchUrlString(
-                        'https://github.com/nilmaadvancedsystems/nilmadesk'),
-                    child: const Text('Código aberto (licença AGPL-3.0)',
+                    onTap: () => nilmaMostrarTermos(context),
+                    child: const Text('Termos de uso e licença',
                             style: TextStyle(
                                 decoration: TextDecoration.underline,
                                 color: NilmaCores.sec))
