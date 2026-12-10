@@ -582,6 +582,8 @@ List<Widget> nilmaTelaDoCliente(BuildContext context,
                                     bind.mainUpdateTemporaryPassword()),
                         ],
                       ),
+                      const SizedBox(height: 8),
+                      NilmaSenhaFixa(aoMudar: aoMudar),
                     ],
                   ),
                 );
@@ -1897,7 +1899,7 @@ class _NilmaConexaoState extends State<NilmaConexao> {
 void nilmaMostrarTermos(BuildContext context) {
   const paragrafos = [
     'O NilmaDesk é o programa de suporte remoto da Nilma Contabilidade.',
-    '• Ninguém entra no seu computador sem que você aceite o pedido na tela, e você pode encerrar o acesso a qualquer momento.',
+    '• Ninguém entra no seu computador sem que você aceite o pedido na tela ou informe a senha. Se você criar uma senha fixa, a Nilma pode entrar com ela mesmo sem você na frente do computador; você pode remover a senha fixa quando quiser. O acesso pode ser encerrado a qualquer momento.',
     '• A conexão passa pelo servidor da Nilma Contabilidade e é criptografada de ponta a ponta.',
     '• O NilmaDesk não guarda o que aparece na sua tela. Gravações só acontecem quando o escritório liga essa opção, e ficam no computador do escritório.',
     '• Use o NilmaDesk somente para os atendimentos da Nilma Contabilidade.',
@@ -1939,5 +1941,210 @@ void nilmaMostrarTermos(BuildContext context) {
       ],
     ),
   );
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// a senha fixa do cliente (o dono, 10/12: "quero que tenha como salvar senha"): com ela, o escritório pode guardar a
+// senha e entrar sem o cliente na frente do computador. Só o cliente cria, e ele tira quando quiser.
+
+class NilmaSenhaFixa extends StatefulWidget {
+  final VoidCallback? aoMudar;
+  const NilmaSenhaFixa({Key? key, this.aoMudar}) : super(key: key);
+
+  @override
+  State<NilmaSenhaFixa> createState() => _NilmaSenhaFixaState();
+}
+
+class _NilmaSenhaFixaState extends State<NilmaSenhaFixa> {
+  bool _tem = false;
+  bool _lido = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ler();
+  }
+
+  Future<void> _ler() async {
+    final v = await bind.mainGetCommon(key: 'local-permanent-password-set');
+    if (!mounted) return;
+    setState(() {
+      _tem = v == 'true';
+      _lido = true;
+    });
+    widget.aoMudar?.call();
+  }
+
+  Future<void> _abrir() async {
+    final mudou = await showDialog<bool>(
+      context: context,
+      builder: (_) => _JanelaDaSenhaFixa(jaTem: _tem),
+    );
+    if (mudou == true) _ler();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(children: [
+      Icon(_tem ? Icons.lock_rounded : Icons.lock_open_rounded,
+          size: 15, color: _tem ? NilmaCores.verde : NilmaCores.ter),
+      const SizedBox(width: 6),
+      Expanded(
+        child: Text(
+            !_lido
+                ? 'Senha fixa'
+                : _tem
+                    ? 'Senha fixa ligada'
+                    : 'Sem senha fixa',
+            style: const TextStyle(fontSize: 12.5, color: NilmaCores.sec)),
+      ),
+      InkWell(
+        borderRadius: BorderRadius.circular(6),
+        onTap: _abrir,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          child: Text(_tem ? 'Trocar ou tirar' : 'Criar senha fixa',
+              style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: NilmaCores.vermelho)),
+        ),
+      ),
+    ]);
+  }
+}
+
+class _JanelaDaSenhaFixa extends StatefulWidget {
+  final bool jaTem;
+  const _JanelaDaSenhaFixa({required this.jaTem});
+
+  @override
+  State<_JanelaDaSenhaFixa> createState() => _JanelaDaSenhaFixaState();
+}
+
+class _JanelaDaSenhaFixaState extends State<_JanelaDaSenhaFixa> {
+  final _senha = TextEditingController();
+  final _repetida = TextEditingController();
+  String _erro = '';
+  bool _ocupado = false;
+
+  @override
+  void dispose() {
+    _senha.dispose();
+    _repetida.dispose();
+    super.dispose();
+  }
+
+  Future<void> _gravar(String senha) async {
+    if (_ocupado) return;
+    setState(() {
+      _ocupado = true;
+      _erro = '';
+    });
+    final ok = await bind.mainSetPermanentPasswordWithResult(password: senha);
+    if (!mounted) return;
+    if (!ok) {
+      setState(() {
+        _ocupado = false;
+        _erro = 'Não consegui gravar a senha. Tente de novo.';
+      });
+      return;
+    }
+    Navigator.of(context).pop(true);
+  }
+
+  void _salvar() {
+    final s = _senha.text.trim();
+    if (s.length < 8 ||
+        !RegExp(r'[0-9]').hasMatch(s) ||
+        !RegExp(r'[A-Za-z]').hasMatch(s)) {
+      setState(() => _erro = 'Use pelo menos 8 caracteres, com letras e números.');
+      return;
+    }
+    if (s != _repetida.text.trim()) {
+      setState(() => _erro = 'As duas senhas não são iguais.');
+      return;
+    }
+    _gravar(s);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const rotulo = TextStyle(
+        fontSize: 12.5, fontWeight: FontWeight.w600, color: NilmaCores.texto);
+    const estiloCampo = TextStyle(fontSize: 14.5, color: NilmaCores.texto);
+    return Dialog(
+      backgroundColor: Colors.white,
+      insetPadding: const EdgeInsets.all(16),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 360),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(widget.jaTem ? 'Trocar a senha fixa' : 'Criar senha fixa',
+                  style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      color: NilmaCores.texto)),
+              const SizedBox(height: 6),
+              const Text(
+                  'Com a senha fixa, a Nilma pode entrar neste computador quando precisar, mesmo sem você na frente dele. Só crie se combinou isso com a Nilma.',
+                  style: _estiloNota),
+              const SizedBox(height: 14),
+              const Text('Nova senha', style: rotulo),
+              const SizedBox(height: 5),
+              TextField(
+                controller: _senha,
+                obscureText: true,
+                autofocus: true,
+                style: estiloCampo,
+                cursorColor: NilmaCores.vermelho,
+                decoration: nilmaCampo(icone: Icons.lock_outline_rounded),
+              ),
+              const SizedBox(height: 10),
+              const Text('Repita a senha', style: rotulo),
+              const SizedBox(height: 5),
+              TextField(
+                controller: _repetida,
+                obscureText: true,
+                style: estiloCampo,
+                cursorColor: NilmaCores.vermelho,
+                decoration: nilmaCampo(icone: Icons.lock_outline_rounded),
+                onSubmitted: (_) => _salvar(),
+              ),
+              if (_erro.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(_erro,
+                    style: const TextStyle(
+                        fontSize: 12.5, color: NilmaCores.vermelho)),
+              ],
+              const SizedBox(height: 16),
+              NilmaBotao('Salvar',
+                  aoClicar: _salvar, ocupado: _ocupado, largo: true, altura: 42),
+              const SizedBox(height: 6),
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                if (widget.jaTem)
+                  TextButton(
+                    onPressed: _ocupado ? null : () => _gravar(''),
+                    style: TextButton.styleFrom(
+                        foregroundColor: NilmaCores.vermelho),
+                    child: const Text('Tirar a senha fixa'),
+                  ),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(false),
+                  style: TextButton.styleFrom(foregroundColor: NilmaCores.sec),
+                  child: const Text('Cancelar'),
+                ),
+              ]),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
