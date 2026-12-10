@@ -656,6 +656,62 @@ class NilmaErro implements Exception {
   String toString() => mensagem;
 }
 
+class _Resposta {
+  final int status;
+  final String corpo;
+  _Resposta(this.status, this.corpo);
+}
+
+/// Uma requisição à internet: primeiro pelo motor do RustDesk (Rust, a mesma que ele usa com proxy), e, se falhar,
+/// pelo http do Flutter. Erro de rede vira NilmaErro com o motivo, para aparecer na tela.
+Future<_Resposta> _requisicao(String url, String metodo,
+    Map<String, String> cabecalhos, String corpo) async {
+  String motivo = '';
+  try {
+    await bind.mainHttpRequest(
+        url: url,
+        method: metodo,
+        body: corpo.isEmpty ? null : corpo,
+        header: jsonEncode(cabecalhos));
+    final ate = DateTime.now().add(const Duration(seconds: 40));
+    String? res = ' ';
+    while (res == ' ') {
+      res = await bind.mainGetHttpStatus(url: url);
+      if (res == ' ') {
+        if (DateTime.now().isAfter(ate)) throw 'demorou demais';
+        await Future.delayed(const Duration(milliseconds: 100));
+      }
+    }
+    if (res == null) throw 'o motor não respondeu';
+    Map<String, dynamic>? j;
+    try {
+      j = jsonDecode(res) as Map<String, dynamic>;
+    } catch (_) {
+      j = null; // o motor devolve o erro em texto puro
+    }
+    final st = j?['status_code'];
+    if (st is int && st > 0) {
+      return _Resposta(st, (j?['body'] ?? '').toString());
+    }
+    motivo = j == null ? res : (j['error'] ?? 'resposta sem código').toString();
+  } catch (e) {
+    motivo = e.toString();
+  }
+  try {
+    final u = Uri.parse(url);
+    final r = metodo == 'get'
+        ? await http.get(u, headers: cabecalhos).timeout(const Duration(seconds: 20))
+        : await http
+            .post(u, headers: cabecalhos, body: corpo)
+            .timeout(const Duration(seconds: 20));
+    return _Resposta(r.statusCode, utf8.decode(r.bodyBytes));
+  } catch (e) {
+    final m = '$motivo / $e';
+    throw NilmaErro(
+        'Sem conexão com o servidor do nads. Tente de novo. (${m.length > 160 ? m.substring(0, 160) : m})');
+  }
+}
+
 class NilmaUsuario {
   final String nome;
   NilmaUsuario(this.nome);
@@ -708,17 +764,16 @@ class NilmaSessao {
   }
 
   static Future<NilmaUsuario> _lerEquipe(String uid, String idToken) async {
-    final r = await http.get(
-        Uri.parse(
-            'https://firestore.googleapis.com/v1/projects/$_projeto/databases/(default)/documents/usuarios/$uid'),
-        headers: {
-          'Authorization': 'Bearer $idToken'
-        }).timeout(const Duration(seconds: 20));
-    if (r.statusCode == 404) throw NilmaErro('Esta conta não é da equipe.');
-    if (r.statusCode != 200) {
-      throw NilmaErro('Não consegui ler o seu cadastro (${r.statusCode}).');
+    final r = await _requisicao(
+        'https://firestore.googleapis.com/v1/projects/$_projeto/databases/(default)/documents/usuarios/$uid',
+        'get',
+        {'Authorization': 'Bearer $idToken'},
+        '');
+    if (r.status == 404) throw NilmaErro('Esta conta não é da equipe.');
+    if (r.status != 200) {
+      throw NilmaErro('Não consegui ler o seu cadastro (${r.status}).');
     }
-    final corpo = jsonDecode(r.body) as Map<String, dynamic>;
+    final corpo = jsonDecode(r.corpo) as Map<String, dynamic>;
     final f = (corpo['fields'] as Map<String, dynamic>?) ?? {};
     String texto(String k) =>
         ((f[k] as Map<String, dynamic>?)?['stringValue'] as String?) ?? '';
@@ -754,27 +809,22 @@ class NilmaSessao {
       final refresh = (m['r'] as String?) ?? '';
       final nome = (m['n'] as String?) ?? '';
       if (refresh.isEmpty) return;
-      http.Response r;
+      _Resposta r;
       try {
-        r = await http
-            .post(
-                Uri.parse(
-                    'https://securetoken.googleapis.com/v1/token?key=$_apiKey'),
-                headers: {
-                  'Content-Type': 'application/x-www-form-urlencoded'
-                },
-                body:
-                    'grant_type=refresh_token&refresh_token=${Uri.encodeQueryComponent(refresh)}')
-            .timeout(const Duration(seconds: 20));
+        r = await _requisicao(
+            'https://securetoken.googleapis.com/v1/token?key=$_apiKey',
+            'post',
+            {'Content-Type': 'application/x-www-form-urlencoded'},
+            'grant_type=refresh_token&refresh_token=${Uri.encodeQueryComponent(refresh)}');
       } catch (_) {
         usuario.value = NilmaUsuario(nome);
         return;
       }
-      if (r.statusCode != 200) {
+      if (r.status != 200) {
         await _limpar();
         return;
       }
-      final j = jsonDecode(r.body) as Map<String, dynamic>;
+      final j = jsonDecode(r.corpo) as Map<String, dynamic>;
       try {
         final u = await _lerEquipe(
             j['user_id'] as String, j['id_token'] as String);
@@ -796,24 +846,22 @@ class NilmaSessao {
     if (login.trim().isEmpty || senha.isEmpty) {
       throw NilmaErro('Preencha o nome e a senha.');
     }
-    http.Response r;
+    final r = await _requisicao(
+        'https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=$_apiKey',
+        'post',
+        {'Content-Type': 'application/json'},
+        jsonEncode({
+          'email': emailDoLogin(login),
+          'password': senha,
+          'returnSecureToken': true
+        }));
+    Map<String, dynamic> j;
     try {
-      r = await http
-          .post(
-              Uri.parse(
-                  'https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=$_apiKey'),
-              headers: {'Content-Type': 'application/json'},
-              body: jsonEncode({
-                'email': emailDoLogin(login),
-                'password': senha,
-                'returnSecureToken': true
-              }))
-          .timeout(const Duration(seconds: 20));
+      j = jsonDecode(r.corpo) as Map<String, dynamic>;
     } catch (_) {
-      throw NilmaErro('Sem conexão com a internet. Tente de novo.');
+      throw NilmaErro('Resposta estranha do servidor do nads (${r.status}).');
     }
-    final j = jsonDecode(r.body) as Map<String, dynamic>;
-    if (r.statusCode != 200) {
+    if (r.status != 200) {
       final cod =
           ((j['error'] as Map<String, dynamic>?)?['message'] as String?) ?? '';
       if (cod.startsWith('TOO_MANY_ATTEMPTS')) {
