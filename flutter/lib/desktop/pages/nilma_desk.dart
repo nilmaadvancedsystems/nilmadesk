@@ -1091,17 +1091,19 @@ class _NilmaEscritorioState extends State<NilmaEscritorio> {
     // quadros e passa da qualidade do "Melhor". A taxa adaptável do RustDesk (ligada) baixa sozinha se a internet apertar.
     // 10/12 (2): o texto borrava em "cor 4:2:0"; a cor verdadeira (4:4:4) só vale com VP9 ou AV1, então o padrão é o
     // VP9 com 4:4:4 (letras e planilhas nítidas)
-    const marca = 'nilmadesk-padroes-imagem-3';
+    // 10/12 (3), "quero só melhoria na qualidade e fps": o VP9 com 4:4:4 é feito pelo processador do cliente e derruba os
+    // quadros; o automático usa a placa de vídeo e, com a taxa em 250%, dá nitidez e fluidez juntas
+    const marca = 'nilmadesk-padroes-imagem-4';
     if (bind.mainGetLocalOption(key: marca) == 'Y') return;
     await bind.mainSetUserDefaultOption(
         key: kOptionViewStyle, value: kRemoteViewStyleAdaptive);
     await bind.mainSetUserDefaultOption(
         key: kOptionImageQuality, value: kRemoteImageQualityCustom);
     await bind.mainSetUserDefaultOption(
-        key: 'custom_image_quality', value: '120');
+        key: 'custom_image_quality', value: '250');
     await bind.mainSetUserDefaultOption(key: 'custom-fps', value: '60');
-    await bind.mainSetUserDefaultOption(key: kOptionCodecPreference, value: 'vp9');
-    await bind.mainSetUserDefaultOption(key: kOptionI444, value: 'Y');
+    await bind.mainSetUserDefaultOption(key: kOptionCodecPreference, value: 'auto');
+    await bind.mainSetUserDefaultOption(key: kOptionI444, value: 'N');
     await bind.mainSetLocalOption(key: marca, value: 'Y');
   }
 

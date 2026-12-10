@@ -51,8 +51,9 @@ delay:
 pub const FPS: u32 = 30;
 pub const MIN_FPS: u32 = 1;
 pub const MAX_FPS: u32 = 120;
-pub const INIT_FPS: u32 = 15;
-const MIN_AUTO_FPS: u32 = 5;
+// nadesk (10/12): começa em 30 quadros (o RustDesk começa em 15) e, com a internet ruim, não cai abaixo de 10 (era 5)
+pub const INIT_FPS: u32 = 30;
+const MIN_AUTO_FPS: u32 = 10;
 
 // Bitrate ratio constants for different quality levels
 const BR_MAX: f32 = 40.0; // 2000 * 2 / 100
