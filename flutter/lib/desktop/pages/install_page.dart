@@ -1,3 +1,4 @@
+import 'package:flutter_hbb/desktop/pages/nilma_desk.dart';
 import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
@@ -153,8 +154,184 @@ class _InstallPageBodyState extends State<_InstallPageBody>
     );
   }
 
+  /// NilmaDesk: a instalação no visual da Nilma (a faixa vermelha e o cartão branco)
+  Widget _nilmaChave(RxBool opcao, String titulo, String sub) => Obx(() => Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(titulo,
+                    style: const TextStyle(
+                        fontSize: 14, color: NilmaCores.texto)),
+                Text(sub,
+                    style: const TextStyle(
+                        fontSize: 12.5, color: NilmaCores.sec)),
+              ],
+            ),
+          ),
+          Switch(
+            value: opcao.value,
+            onChanged: btnEnabled.value ? (v) => opcao.value = v : null,
+            activeColor: Colors.white,
+            activeTrackColor: NilmaCores.vermelho,
+          ),
+        ],
+      ));
+
+  Widget _nilma(BuildContext context) {
+    final escritorio = bind.isOutgoingOnly();
+    const alturaFaixa = 170.0;
+    const sobe = 48.0;
+    return Scaffold(
+      backgroundColor: NilmaCores.fundo,
+      body: Stack(children: [
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: alturaFaixa,
+          child: NilmaFaixa(
+            padding: const EdgeInsets.fromLTRB(28, 20, 28, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                nilmaMarca(),
+                const SizedBox(height: 16),
+                Text(
+                    escritorio
+                        ? 'Instalar o NilmaDesk Escritório'
+                        : 'Instalar o NilmaDesk',
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 26,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.4)),
+                const SizedBox(height: 2),
+                const Text('Leva poucos segundos. Depois ele fica no menu Iniciar.',
+                    style: TextStyle(color: Color(0xE0FFFFFF), fontSize: 13.5)),
+              ],
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: alturaFaixa - sobe),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(28, 0, 28, 24),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 640),
+                child: NilmaCartaoBranco(
+                  padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text('Onde instalar',
+                          style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: NilmaCores.texto)),
+                      const SizedBox(height: 6),
+                      Row(children: [
+                        Expanded(
+                          child: TextField(
+                            controller: controller,
+                            readOnly: true,
+                            style: const TextStyle(
+                                fontSize: 14, color: NilmaCores.texto),
+                            decoration:
+                                nilmaCampo(icone: Icons.folder_outlined),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Obx(() => TextButton(
+                              onPressed:
+                                  btnEnabled.value ? selectInstallPath : null,
+                              style: TextButton.styleFrom(
+                                  foregroundColor: NilmaCores.vermelho),
+                              child: const Text('Trocar'),
+                            )),
+                      ]),
+                      ValueListenableBuilder<TextEditingValue>(
+                        valueListenable: controller,
+                        builder: (context, value, child) =>
+                            InstallDirectoryWarning(directoryPath: value.text),
+                      ),
+                      const SizedBox(height: 12),
+                      const Divider(height: 1, color: NilmaCores.linha),
+                      const SizedBox(height: 8),
+                      _nilmaChave(startmenu, 'Atalho no menu Iniciar',
+                          'Para achar o NilmaDesk pelo Iniciar'),
+                      _nilmaChave(desktopicon, 'Ícone na Área de Trabalho',
+                          'Para abrir com dois cliques'),
+                      const SizedBox(height: 8),
+                      Row(children: [
+                        const Expanded(
+                          child: Text(
+                              'Ao instalar, você concorda com a licença do NilmaDesk (baseado no RustDesk).',
+                              style: TextStyle(
+                                  fontSize: 12.5, color: NilmaCores.sec)),
+                        ),
+                        TextButton(
+                          onPressed: () => launchUrlString(
+                              'https://github.com/nilmaadvancedsystems/nilmadesk'),
+                          style: TextButton.styleFrom(
+                              foregroundColor: NilmaCores.vermelho),
+                          child: const Text('Ver a licença'),
+                        ),
+                      ]),
+                      Obx(() => showProgress.value
+                          ? const Padding(
+                              padding: EdgeInsets.only(top: 10),
+                              child: LinearProgressIndicator(
+                                  color: NilmaCores.vermelho,
+                                  backgroundColor: NilmaCores.vermelhoClaro),
+                            )
+                          : const SizedBox.shrink()),
+                      const SizedBox(height: 16),
+                      Row(children: [
+                        Obx(() => TextButton(
+                              onPressed: cancelEnabled.value
+                                  ? () => windowManager.close()
+                                  : null,
+                              style: TextButton.styleFrom(
+                                  foregroundColor: NilmaCores.sec),
+                              child: const Text('Agora não'),
+                            )),
+                        const Spacer(),
+                        if (!bind.installShowRunWithoutInstall())
+                          Obx(() => OutlinedButton(
+                                onPressed: btnEnabled.value
+                                    ? () => bind.installRunWithoutInstall()
+                                    : null,
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: NilmaCores.texto,
+                                  minimumSize: const Size(0, 44),
+                                  side: const BorderSide(
+                                      color: Color(0x24000000), width: 1.5),
+                                  shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12)),
+                                ),
+                                child: const Text('Usar sem instalar'),
+                              ).marginOnly(right: 10)),
+                        Obx(() => NilmaBotao('Instalar',
+                            aoClicar: btnEnabled.value ? install : null,
+                            ocupado: showProgress.value)),
+                      ]),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (bind.isIncomingOnly() || bind.isOutgoingOnly()) return _nilma(context);
     final double em = 13;
     final isDarkTheme = MyTheme.currentThemeMode() == ThemeMode.dark;
     return Scaffold(
