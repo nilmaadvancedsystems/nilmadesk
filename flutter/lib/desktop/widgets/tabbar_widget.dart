@@ -604,6 +604,9 @@ class _DesktopTabState extends State<DesktopTab>
 
   Widget _buildBar() {
     final isIncomingHomePage = bind.isIncomingOnly() && isInHomePage();
+    // NilmaDesk: na janela principal não tem abas (os ajustes são da tela da Nilma); fica só o nome
+    final nilmaJanela =
+        isMainWindow && (bind.isIncomingOnly() || bind.isOutgoingOnly());
     return Row(
       children: [
         Expanded(
@@ -676,7 +679,17 @@ class _DesktopTabState extends State<DesktopTab>
                                 });
                               }
                             },
-                            child: _ListView(
+                            child: nilmaJanela
+                                ? Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(
+                                        bind.isOutgoingOnly()
+                                            ? 'NilmaDesk Escritório'
+                                            : 'NilmaDesk',
+                                        style: const TextStyle(
+                                            fontSize: 12.5,
+                                            color: Color(0xFF555555))))
+                                : _ListView(
                               controller: controller,
                               invisibleTabKeys: invisibleTabKeys,
                               tabBuilder: tabBuilder,

@@ -66,11 +66,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
           child: NilmaEscritorio(
         conectar: buildRightPane(context),
         cartoes: Obx(() => buildHelpCards(stateGlobal.updateUrl.value)),
-        configuracoes: () {
-          if (DesktopSettingPage.tabKeys.isNotEmpty) {
-            DesktopSettingPage.switch2page(DesktopSettingPage.tabKeys[0]);
-          }
-        },
+        configuracoes: nilmaAbrirAjustes,
       ));
     }
     return _buildBlock(

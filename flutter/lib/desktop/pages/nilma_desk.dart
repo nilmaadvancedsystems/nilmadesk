@@ -5,9 +5,13 @@
 // - o do escritório (bind.isOutgoingOnly()): o login do nads e, depois, a tela de conectar.
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
@@ -714,7 +718,29 @@ Future<_Resposta> _requisicao(String url, String metodo,
 
 class NilmaUsuario {
   final String nome;
-  NilmaUsuario(this.nome);
+  /// a foto de perfil do nads (usuarios.fotoPerfil): data: (svg, png, jpg, webp) ou https
+  final String foto;
+  NilmaUsuario(this.nome, [this.foto = '']);
+
+  late final String? fotoSvg = () {
+    try {
+      if (!foto.startsWith('data:')) return null;
+      final d = UriData.parse(foto);
+      return d.mimeType.contains('svg') ? d.contentAsString() : null;
+    } catch (_) {
+      return null;
+    }
+  }();
+
+  late final Uint8List? fotoBytes = () {
+    try {
+      if (!foto.startsWith('data:')) return null;
+      final d = UriData.parse(foto);
+      return d.mimeType.contains('svg') ? null : d.contentAsBytes();
+    } catch (_) {
+      return null;
+    }
+  }();
 
   String get primeiroNome {
     final p = nome.trim().split(RegExp(r'[\s.@]+')).where((x) => x.isNotEmpty);
@@ -788,7 +814,7 @@ class NilmaSessao {
       throw NilmaErro('Esta conta não é da equipe.');
     }
     final nome = texto('nome').isNotEmpty ? texto('nome') : texto('email');
-    return NilmaUsuario(nome);
+    return NilmaUsuario(nome, texto('fotoPerfil'));
   }
 
   static Future<void> _salvar(String refresh, String nome) =>
@@ -1061,7 +1087,7 @@ class _NilmaEscritorioState extends State<NilmaEscritorio> {
       offset: const Offset(0, 40),
       onSelected: (v) {
         if (v == 'sair') NilmaSessao.sair();
-        if (v == 'ajustes') widget.configuracoes();
+        if (v == 'ajustes') nilmaAbrirAjustes();
       },
       itemBuilder: (context) => const [
         PopupMenuItem(value: 'ajustes', child: Text('Ajustes')),
@@ -1075,23 +1101,7 @@ class _NilmaEscritorioState extends State<NilmaEscritorio> {
           border: Border.all(color: const Color(0x38FFFFFF)),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Container(
-            width: 28,
-            height: 28,
-            alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(color: Color(0x40000000), blurRadius: 8, offset: Offset(0, 2)),
-              ],
-            ),
-            child: Text(u.iniciais,
-                style: const TextStyle(
-                    color: NilmaCores.vermelho,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w800)),
-          ),
+          NilmaAvatar(usuario: u, tamanho: 28),
           const SizedBox(width: 8),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 160),
@@ -1127,6 +1137,7 @@ class _NilmaEscritorioState extends State<NilmaEscritorio> {
       }
       final u = NilmaSessao.usuario.value;
       if (u == null) return const NilmaLogin();
+      if (nilmaAjustesAberto.value) return NilmaAjustes(usuario: u);
       const alturaFaixa = 150.0;
       const sobe = 50.0;
       final nome = u.primeiroNome;
@@ -1398,3 +1409,338 @@ class NilmaModo extends StatelessWidget {
     );
   }
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// a foto e os ajustes do escritório
+
+/// A foto de perfil do nads num círculo branco (ou as iniciais, se não tiver foto).
+class NilmaAvatar extends StatelessWidget {
+  final NilmaUsuario usuario;
+  final double tamanho;
+  const NilmaAvatar({Key? key, required this.usuario, this.tamanho = 28})
+      : super(key: key);
+
+  Widget _iniciais() => Center(
+        child: Text(usuario.iniciais,
+            style: TextStyle(
+                color: NilmaCores.vermelho,
+                fontSize: tamanho * 0.41,
+                fontWeight: FontWeight.w800)),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    Widget dentro;
+    final svg = usuario.fotoSvg;
+    final bytes = usuario.fotoBytes;
+    if (svg != null) {
+      dentro = SvgPicture.string(svg,
+          width: tamanho, height: tamanho, fit: BoxFit.cover);
+    } else if (bytes != null) {
+      dentro = Image.memory(bytes,
+          width: tamanho,
+          height: tamanho,
+          fit: BoxFit.cover,
+          gaplessPlayback: true,
+          errorBuilder: (_, __, ___) => _iniciais());
+    } else if (usuario.foto.startsWith('http')) {
+      dentro = Image.network(usuario.foto,
+          width: tamanho,
+          height: tamanho,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => _iniciais());
+    } else {
+      dentro = _iniciais();
+    }
+    return Container(
+      width: tamanho,
+      height: tamanho,
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(color: Color(0x40000000), blurRadius: 8, offset: Offset(0, 2)),
+        ],
+      ),
+      child: ClipOval(child: dentro),
+    );
+  }
+}
+
+/// Os Ajustes do escritório (no lugar das configurações do RustDesk).
+final nilmaAjustesAberto = false.obs;
+void nilmaAbrirAjustes() => nilmaAjustesAberto.value = true;
+
+class NilmaAjustes extends StatefulWidget {
+  final NilmaUsuario usuario;
+  const NilmaAjustes({Key? key, required this.usuario}) : super(key: key);
+
+  @override
+  State<NilmaAjustes> createState() => _NilmaAjustesState();
+}
+
+class _NilmaAjustesState extends State<NilmaAjustes> {
+  String _versao = '';
+
+  @override
+  void initState() {
+    super.initState();
+    bind.mainGetVersion().then((v) {
+      if (mounted) setState(() => _versao = v);
+    });
+  }
+
+  Widget _cartao(String titulo, List<Widget> filhos) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: NilmaCartaoBranco(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(titulo,
+                  style: const TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w700,
+                      color: NilmaCores.texto)),
+              const SizedBox(height: 10),
+              ...filhos,
+            ],
+          ),
+        ),
+      );
+
+  Widget _chave(String titulo, String sub, bool valor, ValueChanged<bool> mudar) =>
+      Row(children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(titulo,
+                  style: const TextStyle(fontSize: 14, color: NilmaCores.texto)),
+              if (sub.isNotEmpty) Text(sub, style: _estiloNota),
+            ],
+          ),
+        ),
+        Switch(
+          value: valor,
+          onChanged: mudar,
+          activeColor: Colors.white,
+          activeTrackColor: NilmaCores.vermelho,
+        ),
+      ]);
+
+  Widget _qualidade() {
+    final atual = bind.mainGetUserDefaultOption(key: kOptionImageQuality);
+    Widget opcao(String valor, String titulo, String sub) {
+      final on = atual == valor;
+      return Expanded(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () async {
+            await bind.mainSetUserDefaultOption(
+                key: kOptionImageQuality, value: valor);
+            if (mounted) setState(() {});
+          },
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+            decoration: BoxDecoration(
+              color: on ? NilmaCores.vermelhoClaro : const Color(0xFFFAFAFA),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                  color: on ? NilmaCores.vermelho : const Color(0x24000000),
+                  width: 1.5),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(titulo,
+                    style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: on ? NilmaCores.vermelho : NilmaCores.texto)),
+                Text(sub, style: _estiloNota),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Row(children: [
+      opcao(kRemoteImageQualityBest, 'Melhor qualidade', 'Mais nítida'),
+      const SizedBox(width: 8),
+      opcao(kRemoteImageQualityBalanced, 'Equilibrada', 'O meio-termo'),
+      const SizedBox(width: 8),
+      opcao(kRemoteImageQualityLow, 'Mais rápida', 'Internet fraca'),
+    ]);
+  }
+
+  Widget _gravacao() {
+    final grava = mainGetLocalBoolOptionSync(kOptionAllowAutoRecordOutgoing);
+    final pasta = bind.mainVideoSaveDirectory(root: false);
+    return Column(children: [
+      _chave('Gravar os atendimentos', 'Grava a tela de cada atendimento',
+          grava, (v) async {
+        await mainSetLocalBoolOption(kOptionAllowAutoRecordOutgoing, v);
+        if (mounted) setState(() {});
+      }),
+      const SizedBox(height: 8),
+      Row(children: [
+        const Icon(Icons.folder_outlined, size: 18, color: NilmaCores.ter),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(pasta,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 13, color: NilmaCores.sec)),
+        ),
+        TextButton(
+          style: TextButton.styleFrom(foregroundColor: NilmaCores.vermelho),
+          onPressed: () async {
+            String? inicial;
+            if (await Directory.fromUri(Uri.directory(pasta)).exists()) {
+              inicial = pasta;
+            }
+            final escolhida = await FilePicker.platform
+                .getDirectoryPath(initialDirectory: inicial);
+            if (escolhida != null) {
+              await bind.mainSetLocalOption(
+                  key: kOptionVideoSaveDirectory, value: escolhida);
+              if (mounted) setState(() {});
+            }
+          },
+          child: const Text('Trocar pasta'),
+        ),
+      ]),
+    ]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final u = widget.usuario;
+    final temCodec = bind.mainHasHwcodec() || bind.mainHasVram();
+    const alturaFaixa = 130.0;
+    const sobe = 40.0;
+    return Container(
+      color: NilmaCores.fundo,
+      child: Stack(children: [
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: alturaFaixa,
+          child: NilmaFaixa(
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                InkWell(
+                  borderRadius: BorderRadius.circular(999),
+                  onTap: () => nilmaAjustesAberto.value = false,
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(8, 5, 12, 5),
+                    decoration: BoxDecoration(
+                      color: const Color(0x24FFFFFF),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: const Color(0x38FFFFFF)),
+                    ),
+                    child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.arrow_back_rounded, size: 16, color: Colors.white),
+                      SizedBox(width: 6),
+                      Text('Voltar',
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600)),
+                    ]),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const Text('Ajustes',
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 26,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.4)),
+              ],
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: alturaFaixa - sobe),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _cartao('Sua conta', [
+                      Row(children: [
+                        NilmaAvatar(usuario: u, tamanho: 44),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(u.nome,
+                                  style: const TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
+                                      color: NilmaCores.texto)),
+                              const Text('Login do nads', style: _estiloNota),
+                            ],
+                          ),
+                        ),
+                        OutlinedButton(
+                          onPressed: () {
+                            nilmaAjustesAberto.value = false;
+                            NilmaSessao.sair();
+                          },
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: NilmaCores.vermelho,
+                            side: const BorderSide(color: Color(0x59C0272D)),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10)),
+                          ),
+                          child: const Text('Sair'),
+                        ),
+                      ]),
+                    ]),
+                    _cartao('Imagem do cliente', [_qualidade()]),
+                    _cartao('Gravação', [_gravacao()]),
+                    if (temCodec)
+                      _cartao('Desempenho', [
+                        _chave(
+                            'Usar a placa de vídeo',
+                            'Deixa a imagem mais leve para o computador',
+                            mainGetBoolOptionSync(kOptionEnableHwcodec),
+                            (v) async {
+                          await mainSetBoolOption(kOptionEnableHwcodec, v);
+                          if (v) bind.mainCheckHwcodec();
+                          if (mounted) setState(() {});
+                        }),
+                      ]),
+                    _cartao('Sobre', [
+                      Text('NilmaDesk Escritório ${_versao.isEmpty ? '' : '· versão $_versao'}',
+                          style: const TextStyle(
+                              fontSize: 14, color: NilmaCores.texto)),
+                      const Text('Servidor da Nilma Contabilidade',
+                          style: _estiloNota),
+                      const SizedBox(height: 6),
+                      Align(
+                          alignment: Alignment.centerLeft,
+                          child: loadPowered(context)),
+                    ]),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+

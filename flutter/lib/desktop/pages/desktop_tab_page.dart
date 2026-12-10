@@ -97,7 +97,10 @@ class _DesktopTabPageState extends State<DesktopTabPage> {
             body: DesktopTab(
               controller: tabController,
               tail: Offstage(
-                offstage: bind.isIncomingOnly() || bind.isDisableSettings(),
+                // NilmaDesk: os ajustes ficam na tela da Nilma (nilma_desk.dart)
+                offstage: bind.isIncomingOnly() ||
+                    bind.isOutgoingOnly() ||
+                    bind.isDisableSettings(),
                 child: ActionIcon(
                   message: 'Settings',
                   icon: IconFont.menu,

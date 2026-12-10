@@ -313,11 +313,7 @@ class _ConnectionPageState extends State<ConnectionPage>
         campo: _buildRemoteIDTextField(context),
         lista: PeerTabPage(),
         aoEscolherArquivos: () => _nilmaModo.value = 1,
-        configuracoes: () {
-          if (DesktopSettingPage.tabKeys.isNotEmpty) {
-            DesktopSettingPage.switch2page(DesktopSettingPage.tabKeys[0]);
-          }
-        },
+        configuracoes: nilmaAbrirAjustes,
       );
     }
     return Column(
