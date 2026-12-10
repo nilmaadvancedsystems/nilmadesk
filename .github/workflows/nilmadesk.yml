@@ -84,6 +84,32 @@ jobs:
         with:
           version: ${{ env.LLVM_VERSION }}
 
+      - name: unzip para o Flutter
+        # a máquina do GitHub de 07/12/2026 veio sem o unzip, que o flutter-action usa (e ele não acusa o erro):
+        # quando falta, um unzip que chama o tar do Windows
+        shell: bash
+        run: |
+          if command -v unzip; then exit 0; fi
+          mkdir -p "$RUNNER_TEMP/ferramentas"
+          cat > "$RUNNER_TEMP/ferramentas/unzip" <<'FIM'
+          #!/bin/bash
+          # uso: unzip -q -o arquivo.zip -d pasta
+          set -e
+          pasta=.; arquivo=
+          while [ $# -gt 0 ]; do
+            case "$1" in
+              -d) pasta="$2"; shift ;;
+              -*) ;;
+              *) arquivo="$1" ;;
+            esac
+            shift
+          done
+          mkdir -p "$pasta"
+          "$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -xf "$arquivo" -C "$pasta"
+          FIM
+          chmod +x "$RUNNER_TEMP/ferramentas/unzip"
+          echo "$RUNNER_TEMP/ferramentas" >> "$GITHUB_PATH"
+
       - name: Install flutter
         uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225 # v2.12.0
         with:
@@ -91,8 +117,10 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           architecture: x64
 
+      - name: Conferir se o Flutter instalou
+        run: flutter --version
+
       - name: Replace engine with rustdesk custom flutter engine
-        # teimosa: tenta de novo quando o download do Flutter ou da peça do motor engasga (falhou 3 vezes em 09 e 10/12)
         run: |
           $ErrorActionPreference = 'Continue'
           $ok = $false
