@@ -1087,7 +1087,9 @@ class _NilmaEscritorioState extends State<NilmaEscritorio> {
   Future<void> _padroesDaImagem() async {
     // 10/12: "Melhor" e "Balanceado" ficam presos a 30 quadros; o "Personalizado" (com o servidor próprio) vai a 60
     // quadros e passa da qualidade do "Melhor". A taxa adaptável do RustDesk (ligada) baixa sozinha se a internet apertar.
-    const marca = 'nilmadesk-padroes-imagem-2';
+    // 10/12 (2): o texto borrava em "cor 4:2:0"; a cor verdadeira (4:4:4) só vale com VP9 ou AV1, então o padrão é o
+    // VP9 com 4:4:4 (letras e planilhas nítidas)
+    const marca = 'nilmadesk-padroes-imagem-3';
     if (bind.mainGetLocalOption(key: marca) == 'Y') return;
     await bind.mainSetUserDefaultOption(
         key: kOptionViewStyle, value: kRemoteViewStyleAdaptive);
@@ -1096,6 +1098,8 @@ class _NilmaEscritorioState extends State<NilmaEscritorio> {
     await bind.mainSetUserDefaultOption(
         key: 'custom_image_quality', value: '120');
     await bind.mainSetUserDefaultOption(key: 'custom-fps', value: '60');
+    await bind.mainSetUserDefaultOption(key: kOptionCodecPreference, value: 'vp9');
+    await bind.mainSetUserDefaultOption(key: kOptionI444, value: 'Y');
     await bind.mainSetLocalOption(key: marca, value: 'Y');
   }
 
