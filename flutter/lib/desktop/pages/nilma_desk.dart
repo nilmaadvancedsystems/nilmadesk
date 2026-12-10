@@ -1073,6 +1073,20 @@ class _NilmaEscritorioState extends State<NilmaEscritorio> {
   void initState() {
     super.initState();
     NilmaSessao.iniciar();
+    _padroesDaImagem();
+  }
+
+  /// Uma vez por computador: a tela do cliente ajustada à janela e na melhor qualidade (o RustDesk vem com
+  /// "escala original" e "balanceado", que deixavam a imagem pequena e com poucos quadros). Depois, vale o que
+  /// a pessoa escolher nos Ajustes.
+  Future<void> _padroesDaImagem() async {
+    const marca = 'nilmadesk-padroes-imagem-1';
+    if (bind.mainGetLocalOption(key: marca) == 'Y') return;
+    await bind.mainSetUserDefaultOption(
+        key: kOptionViewStyle, value: kRemoteViewStyleAdaptive);
+    await bind.mainSetUserDefaultOption(
+        key: kOptionImageQuality, value: kRemoteImageQualityBest);
+    await bind.mainSetLocalOption(key: marca, value: 'Y');
   }
 
   String _cumprimento() {
