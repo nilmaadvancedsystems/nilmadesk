@@ -2754,10 +2754,10 @@ Widget _Card(
     List<Widget>? title_suffix}) {
   if (_nilmaApp) {
     // NilmaDesk: o cartão branco arredondado
+    // na largura toda da área (sem o vazio à direita); os botões ficam dentro do cartão
     return Row(children: [
-      Flexible(
+      Expanded(
         child: Container(
-          width: _kCardFixedWidth + 40,
           margin: const EdgeInsets.only(left: 18, top: 14, right: 18),
           padding: const EdgeInsets.fromLTRB(0, 14, 0, 12),
           decoration: BoxDecoration(
