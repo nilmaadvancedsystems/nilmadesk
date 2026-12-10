@@ -27,10 +27,10 @@ windows = { version = "0.61", features = [
 native-windows-gui = {version = "1.0", default-features = false, features = ["animation-timer", "image-decoder"]}
 
 [package.metadata.winres]
-LegalCopyright = "NilmaDesk · Nilma Contabilidade · código aberto (AGPL-3.0)"
-ProductName = "NilmaDesk"
-OriginalFilename = "NilmaDesk.exe"
-FileDescription = "NilmaDesk - Suporte remoto da Nilma Contabilidade"
+LegalCopyright = "nadesk · Nilma Contabilidade · código aberto (AGPL-3.0)"
+ProductName = "nadesk"
+OriginalFilename = "nadesk.exe"
+FileDescription = "nadesk - Suporte remoto da Nilma Contabilidade"
 #ProductVersion = ""
 
 [target.'cfg(target_os="windows")'.build-dependencies]

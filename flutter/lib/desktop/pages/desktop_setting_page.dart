@@ -41,7 +41,7 @@ const double _kListViewBottomMargin = 15;
 const double _kTitleFontSize = 20;
 const double _kContentFontSize = 15;
 const Color _accentColor = MyTheme.accent;
-// NilmaDesk: as configurações do RustDesk no visual da Nilma (fundo cinza, menu branco, cartões brancos)
+// nadesk: as configurações do RustDesk no visual da Nilma (fundo cinza, menu branco, cartões brancos)
 bool get _nilmaApp => bind.isIncomingOnly() || bind.isOutgoingOnly();
 
 const String _kSettingPageControllerTag = 'settingPageController';
@@ -413,7 +413,7 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
 //#region pages
 
 extension _NilmaMenu on _DesktopSettingPageState {
-  // NilmaDesk: o item do menu da esquerda (vermelho num fundo rosado quando escolhido)
+  // nadesk: o item do menu da esquerda (vermelho num fundo rosado quando escolhido)
   Widget _nilmaListItem({required _TabInfo tab}) {
     return Obx(() {
       final selected = tab.key == selectedTab.value;
@@ -2660,7 +2660,7 @@ class _AboutState extends State<_About> {
       return SingleChildScrollView(
         controller: scrollController,
         child: _Card(
-            title: _nilmaApp ? 'Sobre o NilmaDesk' : translate('About RustDesk'),
+            title: _nilmaApp ? 'Sobre o nadesk' : translate('About RustDesk'),
             children: [
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -2752,7 +2752,7 @@ Widget _Card(
     required List<Widget> children,
     List<Widget>? title_suffix}) {
   if (_nilmaApp) {
-    // NilmaDesk: o cartão branco arredondado
+    // nadesk: o cartão branco arredondado
     // na largura toda da área (sem o vazio à direita); os botões ficam dentro do cartão
     return Row(children: [
       Expanded(

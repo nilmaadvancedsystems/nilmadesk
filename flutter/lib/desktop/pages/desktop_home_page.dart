@@ -61,7 +61,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     super.build(context);
     final isIncomingOnly = bind.isIncomingOnly();
     if (bind.isOutgoingOnly()) {
-      // NilmaDesk Escritório (nilma_desk.dart): o login do nads, o menu ao lado e a tela de conectar
+      // nadesk Escritório (nilma_desk.dart): o login do nads, o menu ao lado e a tela de conectar
       return _buildBlock(
           child: NilmaEscritorio(
         conectar: buildRightPane(context),
@@ -124,7 +124,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       cartoes,
     ];
     if (isIncomingOnly) {
-      // NilmaDesk (cliente): a tela é a do nilma_desk.dart
+      // nadesk (cliente): a tela é a do nilma_desk.dart
       children
         ..clear()
         ..addAll(nilmaTelaDoCliente(context, cartoesDeAjuda: cartoes,
@@ -602,13 +602,13 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       return const SizedBox();
     }
     if (bind.isIncomingOnly() || bind.isOutgoingOnly()) {
-      // NilmaDesk: o aviso no visual sóbrio (nilma_desk.dart)
+      // nadesk: o aviso no visual sóbrio (nilma_desk.dart)
       // o aviso de instalar do escritório vem sem texto no RustDesk: aqui ele explica
       final instalarEscritorio =
           bind.isOutgoingOnly() && btnText == 'Install' && content.isEmpty;
       return nilmaCartao(
           titulo: instalarEscritorio
-              ? 'Instale o NilmaDesk Escritório'
+              ? 'Instale o nadesk Escritório'
               : (title.isEmpty ? '' : translate(title)),
           texto: instalarEscritorio
               ? 'Assim ele fica no menu Iniciar e você não precisa abrir pelo arquivo baixado.'
@@ -644,7 +644,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                 begin: Alignment.centerLeft,
                 end: Alignment.centerRight,
                 colors: [
-                  // NilmaDesk: vermelho da Nilma
+                  // nadesk: vermelho da Nilma
                   Color.fromARGB(255, 142, 31, 36),
                   Color.fromARGB(255, 200, 54, 61),
                 ],

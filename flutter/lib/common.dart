@@ -249,7 +249,7 @@ class MyTheme {
   MyTheme._();
 
   static const Color grayBg = Color(0xFFEFEFF2);
-  static const Color accent = Color(0xFFC0272D); // NilmaDesk: vermelho da Nilma
+  static const Color accent = Color(0xFFC0272D); // nadesk: vermelho da Nilma
   static const Color accent50 = Color(0x77C0272D);
   static const Color accent80 = Color(0xAAC0272D);
   static const Color canvasColor = Color(0xFF212121);
@@ -597,7 +597,7 @@ class MyTheme {
   }
 
   static ThemeMode currentThemeMode() {
-    // NilmaDesk: o visual sóbrio é claro
+    // nadesk: o visual sóbrio é claro
     if (bind.isIncomingOnly() || bind.isOutgoingOnly()) return ThemeMode.light;
     final preference = getThemeModePreference();
     if (preference == ThemeMode.system) {
@@ -3773,7 +3773,7 @@ Color? disabledTextColor(BuildContext context, bool enabled) {
 }
 
 Widget loadPowered(BuildContext context) {
-  // NilmaDesk: sem a marca de quem fez o motor
+  // nadesk: sem a marca de quem fez o motor
   if (bind.isIncomingOnly() || bind.isOutgoingOnly()) {
     return const SizedBox.shrink();
   }

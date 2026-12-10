@@ -154,7 +154,7 @@ class _InstallPageBodyState extends State<_InstallPageBody>
     );
   }
 
-  /// NilmaDesk: a instalação no visual da Nilma (a faixa vermelha e o cartão branco)
+  /// nadesk: a instalação no visual da Nilma (a faixa vermelha e o cartão branco)
   Widget _nilmaChave(RxBool opcao, String titulo, String sub) => Obx(() => Row(
         children: [
           Expanded(
@@ -200,8 +200,8 @@ class _InstallPageBodyState extends State<_InstallPageBody>
                 const SizedBox(height: 16),
                 Text(
                     escritorio
-                        ? 'Instalar o NilmaDesk Escritório'
-                        : 'Instalar o NilmaDesk',
+                        ? 'Instalar o nadesk Escritório'
+                        : 'Instalar o nadesk',
                     style: const TextStyle(
                         color: Colors.white,
                         fontSize: 26,
@@ -261,14 +261,14 @@ class _InstallPageBodyState extends State<_InstallPageBody>
                       const Divider(height: 1, color: NilmaCores.linha),
                       const SizedBox(height: 8),
                       _nilmaChave(startmenu, 'Atalho no menu Iniciar',
-                          'Para achar o NilmaDesk pelo Iniciar'),
+                          'Para achar o nadesk pelo Iniciar'),
                       _nilmaChave(desktopicon, 'Ícone na Área de Trabalho',
                           'Para abrir com dois cliques'),
                       const SizedBox(height: 8),
                       Row(children: [
                         const Expanded(
                           child: Text(
-                              'Ao instalar, você concorda com os termos de uso do NilmaDesk.',
+                              'Ao instalar, você concorda com os termos de uso do nadesk.',
                               style: TextStyle(
                                   fontSize: 12.5, color: NilmaCores.sec)),
                         ),

@@ -82,7 +82,7 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
 
     setupServerWidget() => Flexible(
           child: Offstage(
-            // NilmaDesk: o servidor já é o do escritório; não sugere montar outro
+            // nadesk: o servidor já é o do escritório; não sugere montar outro
             offstage: true,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
@@ -201,7 +201,7 @@ class _ConnectionPageState extends State<ConnectionPage>
     with SingleTickerProviderStateMixin, WindowListener {
   /// Controller for the id input bar.
   final _idController = IDTextEditingController();
-  // NilmaDesk Escritório: como conectar (0 tela, 1 arquivos, 2 terminal)
+  // nadesk Escritório: como conectar (0 tela, 1 arquivos, 2 terminal)
   final RxInt _nilmaModo = 0.obs;
 
   final RxBool _idInputFocused = false.obs;
@@ -308,7 +308,7 @@ class _ConnectionPageState extends State<ConnectionPage>
   Widget build(BuildContext context) {
     final isOutgoingOnly = bind.isOutgoingOnly();
     if (isOutgoingOnly) {
-      // NilmaDesk Escritório: o cartão de entrar, os atalhos e a lista (nilma_desk.dart)
+      // nadesk Escritório: o cartão de entrar, os atalhos e a lista (nilma_desk.dart)
       return nilmaLayoutConectar(
         campo: _buildRemoteIDTextField(context),
         lista: PeerTabPage(),
@@ -404,7 +404,7 @@ class _ConnectionPageState extends State<ConnectionPage>
         child: Column(
           children: [
             (bind.isOutgoingOnly()
-                    // NilmaDesk Escritório
+                    // nadesk Escritório
                     ? const SizedBox.shrink()
                     : getConnectionPageTitle(context, false))
                 .marginOnly(bottom: 15),
@@ -483,7 +483,7 @@ class _ConnectionPageState extends State<ConnectionPage>
                           cursorColor:
                               Theme.of(context).textTheme.titleLarge?.color,
                           decoration: nilma
-                              // NilmaDesk Escritório: o campo sóbrio
+                              // nadesk Escritório: o campo sóbrio
                               ? nilmaCampo(
                                       dica: _idInputFocused.value
                                           ? null
@@ -582,7 +582,7 @@ class _ConnectionPageState extends State<ConnectionPage>
               padding: const EdgeInsets.only(top: 13.0),
               child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
                 if (nilma) ...[
-                  // NilmaDesk Escritório: Tela, Arquivos ou Terminal, e o botão vermelho
+                  // nadesk Escritório: Tela, Arquivos ou Terminal, e o botão vermelho
                   Expanded(child: NilmaModo(modo: _nilmaModo)),
                   const SizedBox(width: 10),
                   NilmaBotao('Entrar',

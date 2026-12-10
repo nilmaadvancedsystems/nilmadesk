@@ -1,6 +1,6 @@
-# NilmaDesk: o RustDesk com o nome, a logo, o servidor e a chave da Nilma Contabilidade (só Windows 64 bits).
+# nadesk: o RustDesk com o nome, a logo, o servidor e a chave da Nilma Contabilidade (só Windows 64 bits).
 # Os passos são os do flutter-build.yml do RustDesk 1.5.3, sem assinatura, sem MSI e sem as outras plataformas.
-name: NilmaDesk (Windows)
+name: nadesk (Windows)
 
 on:
   workflow_dispatch:
@@ -56,8 +56,8 @@ jobs:
       fail-fast: false
       matrix:
         programa:
-          - { nome: "NilmaDesk (cliente)", tipo: incoming, arquivo: NilmaDesk.exe, artefato: NilmaDesk-cliente }
-          - { nome: "NilmaDesk Escritório", tipo: outgoing, arquivo: NilmaDesk-Escritorio.exe, artefato: NilmaDesk-escritorio }
+          - { nome: "nadesk (cliente)", tipo: incoming, arquivo: nadesk.exe, artefato: nadesk-cliente }
+          - { nome: "nadesk Escritório", tipo: outgoing, arquivo: nadesk-Escritorio.exe, artefato: nadesk-escritorio }
     env:
       NILMADESK_CONN_TYPE: ${{ matrix.programa.tipo }}
     steps:
@@ -145,12 +145,12 @@ jobs:
           fi
         shell: bash
 
-      - name: Build NilmaDesk
+      - name: Build nadesk
         run: |
           python3 .\build.py --portable --flutter --skip-portable-pack --hwcodec --vram
           mv ./flutter/build/windows/x64/runner/Release ./rustdesk
-          # o executável com o nome do programa: a instalação procura "NilmaDesk.exe" (o nome do app)
-          Rename-Item ./rustdesk/rustdesk.exe NilmaDesk.exe
+          # o executável com o nome do programa: a instalação procura "nadesk.exe" (o nome do app)
+          Rename-Item ./rustdesk/rustdesk.exe nadesk.exe
 
           Invoke-WebRequest -Uri https://github.com/rustdesk-org/rdev/releases/download/usbmmidd_v2/usbmmidd_v2.zip -OutFile usbmmidd_v2.zip
           Expand-Archive usbmmidd_v2.zip -DestinationPath .
@@ -197,13 +197,13 @@ jobs:
           sed -i '/dpiAware/d' res/manifest.xml
           pushd ./libs/portable
           pip3 install -r requirements.txt
-          python3 ./generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/NilmaDesk.exe
+          python3 ./generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/nadesk.exe
           popd
           mkdir -p ./SignOutput
           mv ./target/release/rustdesk-portable-packer.exe "./SignOutput/${{ matrix.programa.arquivo }}"
           sha256sum "./SignOutput/${{ matrix.programa.arquivo }}"
 
-      - name: Upload NilmaDesk
+      - name: Upload nadesk
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: ${{ matrix.programa.artefato }}

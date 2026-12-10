@@ -604,7 +604,7 @@ class _DesktopTabState extends State<DesktopTab>
 
   Widget _buildBar() {
     final isIncomingHomePage = bind.isIncomingOnly() && isInHomePage();
-    // NilmaDesk: na janela principal não tem abas (os ajustes são da tela da Nilma); fica só o nome
+    // nadesk: na janela principal não tem abas (os ajustes são da tela da Nilma); fica só o nome
     final nilmaJanela =
         isMainWindow && (bind.isIncomingOnly() || bind.isOutgoingOnly());
     return Row(
@@ -684,8 +684,8 @@ class _DesktopTabState extends State<DesktopTab>
                                     alignment: Alignment.centerLeft,
                                     child: Text(
                                         bind.isOutgoingOnly()
-                                            ? 'NilmaDesk Escritório'
-                                            : 'NilmaDesk',
+                                            ? 'nadesk Escritório'
+                                            : 'nadesk',
                                         style: const TextStyle(
                                             fontSize: 12.5,
                                             color: Color(0xFF555555))))

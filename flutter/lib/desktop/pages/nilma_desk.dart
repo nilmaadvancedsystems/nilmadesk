@@ -1,4 +1,4 @@
-// NilmaDesk: as telas da Nilma Contabilidade em cima do RustDesk (que fica só como o motor).
+// nadesk: as telas da Nilma Contabilidade em cima do RustDesk (que fica só como o motor).
 // Visual "faixa vermelha" (09/12/2026, escolhido pelo dono): a faixa vermelha com as diagonais da logo em cima,
 // cartões brancos que sobem nela, fundo cinza claro.
 // - o do cliente (bind.isIncomingOnly()): o ID e a senha para passar ao escritório;
@@ -362,7 +362,7 @@ class _NilmaSituacaoState extends State<NilmaSituacao> {
   @override
   void initState() {
     super.initState();
-    // NilmaDesk (cliente), uma vez: sem o papel de parede durante o atendimento (imagem mais leve e mais limpa)
+    // nadesk (cliente), uma vez: sem o papel de parede durante o atendimento (imagem mais leve e mais limpa)
     if (bind.mainGetLocalOption(key: 'nilmadesk-padroes-cliente-1') != 'Y') {
       mainSetBoolOption(kOptionAllowRemoveWallpaper, true);
       bind.mainSetLocalOption(key: 'nilmadesk-padroes-cliente-1', value: 'Y');
@@ -967,7 +967,7 @@ class _NilmaLoginState extends State<NilmaLogin> {
         children: [
           nilmaMarca(),
           const Spacer(),
-          const Text('NilmaDesk Escritório',
+          const Text('nadesk Escritório',
               style: TextStyle(
                   color: Colors.white,
                   fontSize: 30,
@@ -1059,7 +1059,7 @@ class _NilmaLoginState extends State<NilmaLogin> {
 // ---------------------------------------------------------------------------------------------------------------
 // o escritório
 
-/// O NilmaDesk Escritório: o login do nads e, depois, a faixa com o cumprimento e a tela de conectar embaixo.
+/// O nadesk Escritório: o login do nads e, depois, a faixa com o cumprimento e a tela de conectar embaixo.
 class NilmaEscritorio extends StatefulWidget {
   final Widget conectar;
   final Widget cartoes;
@@ -1240,7 +1240,7 @@ Widget nilmaLayoutConectar(
                 fontWeight: FontWeight.w700,
                 color: NilmaCores.texto)),
         const SizedBox(height: 3),
-        const Text('Peça o ID e a senha que aparecem no NilmaDesk do cliente.',
+        const Text('Peça o ID e a senha que aparecem no nadesk do cliente.',
             style: _estiloNota),
         const SizedBox(height: 14),
         campo,
@@ -1895,22 +1895,22 @@ class _NilmaConexaoState extends State<NilmaConexao> {
   }
 }
 
-/// Os termos de uso do NilmaDesk, numa janela dentro do programa (sem abrir o navegador).
+/// Os termos de uso do nadesk, numa janela dentro do programa (sem abrir o navegador).
 void nilmaMostrarTermos(BuildContext context) {
   const paragrafos = [
-    'O NilmaDesk é o programa de suporte remoto da Nilma Contabilidade.',
+    'O nadesk é o programa de suporte remoto da Nilma Contabilidade.',
     '• Ninguém entra no seu computador sem que você aceite o pedido na tela ou informe a senha. Se você criar uma senha fixa, a Nilma pode entrar com ela mesmo sem você na frente do computador; você pode remover a senha fixa quando quiser. O acesso pode ser encerrado a qualquer momento.',
     '• A conexão passa pelo servidor da Nilma Contabilidade e é criptografada de ponta a ponta.',
-    '• O NilmaDesk não guarda o que aparece na sua tela. Gravações só acontecem quando o escritório liga essa opção, e ficam no computador do escritório.',
-    '• Use o NilmaDesk somente para os atendimentos da Nilma Contabilidade.',
-    'O NilmaDesk é um programa de código aberto, distribuído sob a licença GNU AGPL-3.0, sem garantia de qualquer tipo. O código-fonte está disponível em github.com/nilmaadvancedsystems/nilmadesk.',
+    '• O nadesk não guarda o que aparece na sua tela. Gravações só acontecem quando o escritório liga essa opção, e ficam no computador do escritório.',
+    '• Use o nadesk somente para os atendimentos da Nilma Contabilidade.',
+    'O nadesk é um programa de código aberto, distribuído sob a licença GNU AGPL-3.0, sem garantia de qualquer tipo. O código-fonte está disponível em github.com/nilmaadvancedsystems/nilmadesk.',
   ];
   showDialog(
     context: context,
     builder: (context) => AlertDialog(
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: const Text('Termos de uso do NilmaDesk',
+      title: const Text('Termos de uso do nadesk',
           style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,

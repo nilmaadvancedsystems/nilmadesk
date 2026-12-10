@@ -676,6 +676,6 @@ class BlockableOverlay extends StatelessWidget {
   }
 }
 
-// NilmaDesk: o monitor de qualidade em português
+// nadesk: o monitor de qualidade em português
 String _pt(String en, String pt) =>
     (bind.isIncomingOnly() || bind.isOutgoingOnly()) ? pt : en;

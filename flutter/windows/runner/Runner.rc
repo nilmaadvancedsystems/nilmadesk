@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "Nilma Contabilidade" "\0"
-            VALUE "FileDescription", "NilmaDesk - Suporte remoto da Nilma Contabilidade" "\0"
+            VALUE "FileDescription", "nadesk - Suporte remoto da Nilma Contabilidade" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "NilmaDesk" "\0"
-            VALUE "LegalCopyright", "NilmaDesk - Nilma Contabilidade - codigo aberto (AGPL-3.0)" "\0"
-            VALUE "OriginalFilename", "NilmaDesk.exe" "\0"
-            VALUE "ProductName", "NilmaDesk" "\0"
+            VALUE "InternalName", "nadesk" "\0"
+            VALUE "LegalCopyright", "nadesk - Nilma Contabilidade - codigo aberto (AGPL-3.0)" "\0"
+            VALUE "OriginalFilename", "nadesk.exe" "\0"
+            VALUE "ProductName", "nadesk" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

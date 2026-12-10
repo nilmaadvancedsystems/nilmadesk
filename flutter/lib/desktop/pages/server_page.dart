@@ -363,7 +363,7 @@ class ConnectionManagerState extends State<ConnectionManager>
 
 Widget buildConnectionCard(Client client) {
   if (bind.isIncomingOnly()) {
-    // NilmaDesk: o aviso no visual da Nilma (nilma_desk.dart)
+    // nadesk: o aviso no visual da Nilma (nilma_desk.dart)
     return Consumer<ServerModel>(
         builder: (context, value, child) =>
             NilmaConexao(key: ValueKey(client.id), client: client));

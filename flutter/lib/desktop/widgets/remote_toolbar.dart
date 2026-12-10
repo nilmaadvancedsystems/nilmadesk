@@ -325,7 +325,7 @@ class ToolbarState {
   }
 }
 
-// NilmaDesk: os botões da barra no visual da Nilma (fundo branco, ícone cinza, vermelho no mouse em cima);
+// nadesk: os botões da barra no visual da Nilma (fundo branco, ícone cinza, vermelho no mouse em cima);
 // o de encerrar (e o de gravar, gravando) continua vermelho
 Color? _nilmaFundo(Color? cor, bool hover, Color? corHover) {
   if (!bind.isOutgoingOnly()) return hover ? corHover : cor;

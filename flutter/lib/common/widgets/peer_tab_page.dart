@@ -85,7 +85,7 @@ class _PeerTabPageState extends State<PeerTabPage>
               ? PeerUiType.tile
               : PeerUiType.list;
     } else if (bind.isOutgoingOnly()) {
-      // NilmaDesk Escritório: a lista em linhas (como uma tabela)
+      // nadesk Escritório: a lista em linhas (como uma tabela)
       peerCardUiType.value = PeerUiType.list;
     }
     hideAbTagsPanel.value =
