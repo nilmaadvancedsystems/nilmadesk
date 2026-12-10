@@ -362,6 +362,11 @@ class _NilmaSituacaoState extends State<NilmaSituacao> {
   @override
   void initState() {
     super.initState();
+    // NilmaDesk (cliente), uma vez: sem o papel de parede durante o atendimento (imagem mais leve e mais limpa)
+    if (bind.mainGetLocalOption(key: 'nilmadesk-padroes-cliente-1') != 'Y') {
+      mainSetBoolOption(kOptionAllowRemoveWallpaper, true);
+      bind.mainSetLocalOption(key: 'nilmadesk-padroes-cliente-1', value: 'Y');
+    }
     _timer = periodic_immediate(const Duration(seconds: 1), () async {
       final status = jsonDecode(await bind.mainGetConnectStatus())
           as Map<String, dynamic>;
@@ -1080,12 +1085,17 @@ class _NilmaEscritorioState extends State<NilmaEscritorio> {
   /// "escala original" e "balanceado", que deixavam a imagem pequena e com poucos quadros). Depois, vale o que
   /// a pessoa escolher nos Ajustes.
   Future<void> _padroesDaImagem() async {
-    const marca = 'nilmadesk-padroes-imagem-1';
+    // 10/12: "Melhor" e "Balanceado" ficam presos a 30 quadros; o "Personalizado" (com o servidor próprio) vai a 60
+    // quadros e passa da qualidade do "Melhor". A taxa adaptável do RustDesk (ligada) baixa sozinha se a internet apertar.
+    const marca = 'nilmadesk-padroes-imagem-2';
     if (bind.mainGetLocalOption(key: marca) == 'Y') return;
     await bind.mainSetUserDefaultOption(
         key: kOptionViewStyle, value: kRemoteViewStyleAdaptive);
     await bind.mainSetUserDefaultOption(
-        key: kOptionImageQuality, value: kRemoteImageQualityBest);
+        key: kOptionImageQuality, value: kRemoteImageQualityCustom);
+    await bind.mainSetUserDefaultOption(
+        key: 'custom_image_quality', value: '120');
+    await bind.mainSetUserDefaultOption(key: 'custom-fps', value: '60');
     await bind.mainSetLocalOption(key: marca, value: 'Y');
   }
 
