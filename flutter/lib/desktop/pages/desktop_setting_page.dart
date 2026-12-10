@@ -1,3 +1,4 @@
+import 'package:flutter_hbb/desktop/pages/nilma_desk.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -40,6 +41,9 @@ const double _kListViewBottomMargin = 15;
 const double _kTitleFontSize = 20;
 const double _kContentFontSize = 15;
 const Color _accentColor = MyTheme.accent;
+// NilmaDesk: as configurações do RustDesk no visual da Nilma (fundo cinza, menu branco, cartões brancos)
+bool get _nilmaApp => bind.isIncomingOnly() || bind.isOutgoingOnly();
+
 const String _kSettingPageControllerTag = 'settingPageController';
 const String _kSettingPageTabKeyTag = 'settingPageTabKey';
 
@@ -277,22 +281,33 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
   Widget build(BuildContext context) {
     super.build(context);
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.background,
+      backgroundColor:
+          _nilmaApp ? NilmaCores.fundo : Theme.of(context).colorScheme.background,
       body: _buildBlock(
         children: <Widget>[
-          SizedBox(
+          Container(
             width: _kTabWidth,
+            decoration: _nilmaApp
+                ? const BoxDecoration(
+                    color: Colors.white,
+                    border: Border(right: BorderSide(color: NilmaCores.linha)))
+                : null,
             child: Column(
               children: [
-                _header(context),
+                if (_nilmaApp)
+                  const SizedBox(height: 12)
+                else
+                  _header(context),
                 Flexible(child: _listView(tabs: _settingTabs())),
               ],
             ),
           ),
-          const VerticalDivider(width: 1),
+          if (!_nilmaApp) const VerticalDivider(width: 1),
           Expanded(
             child: Container(
-              color: Theme.of(context).scaffoldBackgroundColor,
+              color: _nilmaApp
+                  ? NilmaCores.fundo
+                  : Theme.of(context).scaffoldBackgroundColor,
               child: PageView(
                 controller: controller,
                 physics: NeverScrollableScrollPhysics(),
@@ -353,6 +368,7 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
   }
 
   Widget _listItem({required _TabInfo tab}) {
+    if (_nilmaApp) return _nilmaListItem(tab: tab);
     return Obx(() {
       bool selected = tab.key == selectedTab.value;
       return SizedBox(
@@ -396,6 +412,54 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
 
 //#region pages
 
+extension _NilmaMenu on _DesktopSettingPageState {
+  // NilmaDesk: o item do menu da esquerda (vermelho num fundo rosado quando escolhido)
+  Widget _nilmaListItem({required _TabInfo tab}) {
+    return Obx(() {
+      final selected = tab.key == selectedTab.value;
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+        child: Material(
+          color: selected ? NilmaCores.vermelhoClaro : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () {
+              if (selectedTab.value != tab.key) {
+                final index = DesktopSettingPage.tabKeys.indexOf(tab.key);
+                if (index == -1) return;
+                controller.jumpToPage(index);
+              }
+              selectedTab.value = tab.key;
+            },
+            child: SizedBox(
+              height: 38,
+              child: Row(children: [
+                const SizedBox(width: 12),
+                Icon(selected ? tab.selected : tab.unselected,
+                    size: 18,
+                    color: selected ? NilmaCores.vermelho : NilmaCores.sec),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(translate(tab.label),
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight:
+                              selected ? FontWeight.w700 : FontWeight.w400,
+                          color: selected
+                              ? NilmaCores.vermelho
+                              : NilmaCores.texto)),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      );
+    });
+  }
+}
+
 class _General extends StatefulWidget {
   const _General({Key? key}) : super(key: key);
 
@@ -416,7 +480,7 @@ class _GeneralState extends State<_General> {
       controller: scrollController,
       children: [
         if (!isWeb) service(),
-        theme(),
+        if (!_nilmaApp) theme(),
         _Card(title: 'Language', children: [language()]),
         if (!isWeb) hwcodec(),
         if (!isWeb) audio(context),
@@ -2595,7 +2659,9 @@ class _AboutState extends State<_About> {
       final scrollController = ScrollController();
       return SingleChildScrollView(
         controller: scrollController,
-        child: _Card(title: translate('About RustDesk'), children: [
+        child: _Card(
+            title: _nilmaApp ? 'Sobre o NilmaDesk' : translate('About RustDesk'),
+            children: [
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -2615,6 +2681,16 @@ class _AboutState extends State<_About> {
               SelectionArea(
                   child: Text('${translate('ID')}: $myId')
                       .marginSymmetric(vertical: 4.0)),
+              if (_nilmaApp)
+                InkWell(
+                    onTap: () => launchUrlString(
+                        'https://github.com/nilmaadvancedsystems/nilmadesk'),
+                    child: const Text('Código aberto (licença AGPL-3.0)',
+                            style: TextStyle(
+                                decoration: TextDecoration.underline,
+                                color: NilmaCores.sec))
+                        .marginSymmetric(vertical: 4.0))
+              else ...[
               InkWell(
                   onTap: () {
                     launchUrlString('https://rustdesk.com/privacy.html');
@@ -2658,6 +2734,7 @@ class _AboutState extends State<_About> {
                   ],
                 )),
               ).marginSymmetric(vertical: 4.0)
+              ]
             ],
           ).marginOnly(left: _kContentHMargin)
         ]),
@@ -2675,6 +2752,39 @@ Widget _Card(
     {required String title,
     required List<Widget> children,
     List<Widget>? title_suffix}) {
+  if (_nilmaApp) {
+    // NilmaDesk: o cartão branco arredondado
+    return Row(children: [
+      Flexible(
+        child: Container(
+          width: _kCardFixedWidth + 40,
+          margin: const EdgeInsets.only(left: 18, top: 14, right: 18),
+          padding: const EdgeInsets.fromLTRB(0, 14, 0, 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: const [
+              BoxShadow(color: Color(0x0F000000), blurRadius: 2, offset: Offset(0, 1)),
+              BoxShadow(color: Color(0x121E0A0A), blurRadius: 22, offset: Offset(0, 8)),
+            ],
+          ),
+          child: Column(children: [
+            Row(children: [
+              Expanded(
+                  child: Text(translate(title),
+                      style: const TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w700,
+                          color: NilmaCores.texto))),
+              ...?title_suffix
+            ]).marginOnly(left: _kContentHMargin + 4, bottom: 6),
+            ...children
+                .map((e) => e.marginOnly(top: 4, right: _kContentHMargin)),
+          ]),
+        ),
+      ),
+    ]);
+  }
   return Row(
     children: [
       Flexible(
