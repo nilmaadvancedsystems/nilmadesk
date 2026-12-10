@@ -21,6 +21,7 @@ import 'package:flutter_hbb/models/state_model.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class NilmaCores {
   static const vermelho = Color(0xFFC0272D);
@@ -1730,8 +1731,17 @@ class _NilmaAjustesState extends State<NilmaAjustes> {
                           style: _estiloNota),
                       const SizedBox(height: 6),
                       Align(
-                          alignment: Alignment.centerLeft,
-                          child: loadPowered(context)),
+                        alignment: Alignment.centerLeft,
+                        child: InkWell(
+                          onTap: () => launchUrl(Uri.parse(
+                              'https://github.com/nilmaadvancedsystems/nilmadesk')),
+                          child: const Text('Código aberto (licença AGPL-3.0)',
+                              style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: NilmaCores.ter,
+                                  decoration: TextDecoration.underline)),
+                        ),
+                      ),
                     ]),
                   ],
                 ),

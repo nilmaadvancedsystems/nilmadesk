@@ -3773,6 +3773,10 @@ Color? disabledTextColor(BuildContext context, bool enabled) {
 }
 
 Widget loadPowered(BuildContext context) {
+  // NilmaDesk: sem a marca de quem fez o motor
+  if (bind.isIncomingOnly() || bind.isOutgoingOnly()) {
+    return const SizedBox.shrink();
+  }
   if (bind.mainGetBuildinOption(key: "hide-powered-by-me") == 'Y') {
     return SizedBox.shrink();
   }

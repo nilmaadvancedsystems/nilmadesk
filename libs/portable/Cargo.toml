@@ -27,9 +27,9 @@ windows = { version = "0.61", features = [
 native-windows-gui = {version = "1.0", default-features = false, features = ["animation-timer", "image-decoder"]}
 
 [package.metadata.winres]
-LegalCopyright = "NilmaDesk, baseado no RustDesk (AGPL-3.0), Copyright © 2026 Purslane Tech Pte. Ltd."
+LegalCopyright = "NilmaDesk · Nilma Contabilidade · código aberto (AGPL-3.0)"
 ProductName = "NilmaDesk"
-OriginalFilename = "rustdesk.exe"
+OriginalFilename = "NilmaDesk.exe"
 FileDescription = "NilmaDesk - Suporte remoto da Nilma Contabilidade"
 #ProductVersion = ""
 

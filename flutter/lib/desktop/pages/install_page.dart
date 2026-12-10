@@ -268,7 +268,7 @@ class _InstallPageBodyState extends State<_InstallPageBody>
                       Row(children: [
                         const Expanded(
                           child: Text(
-                              'Ao instalar, você concorda com a licença do NilmaDesk (baseado no RustDesk).',
+                              'Ao instalar, você concorda com os termos de uso do NilmaDesk.',
                               style: TextStyle(
                                   fontSize: 12.5, color: NilmaCores.sec)),
                         ),
@@ -277,7 +277,7 @@ class _InstallPageBodyState extends State<_InstallPageBody>
                               'https://github.com/nilmaadvancedsystems/nilmadesk'),
                           style: TextButton.styleFrom(
                               foregroundColor: NilmaCores.vermelho),
-                          child: const Text('Ver a licença'),
+                          child: const Text('Ver os termos'),
                         ),
                       ]),
                       Obx(() => showProgress.value
