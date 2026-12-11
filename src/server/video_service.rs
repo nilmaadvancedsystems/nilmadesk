@@ -744,6 +744,11 @@ fn run(vs: VideoService) -> ResultType<()> {
         capture_height,
     );
     let (mut second_instant, mut send_counter) = (Instant::now(), 0);
+    // nadesk: o medidor do ritmo (uma linha no registro a cada 5 s com imagem passando)
+    let mut ritmo_inicio = Instant::now();
+    let (mut ritmo_voltas, mut ritmo_quadros) = (0u32, 0u32);
+    let (mut ritmo_captura, mut ritmo_compressao, mut ritmo_envio) =
+        (Duration::ZERO, Duration::ZERO, Duration::ZERO);
 
     while sp.ok() {
         #[cfg(windows)]
@@ -815,8 +820,11 @@ fn run(vs: VideoService) -> ResultType<()> {
 
         let time = now - start;
         let ms = (time.as_secs() * 1000 + time.subsec_millis() as u64) as i64;
+        ritmo_voltas += 1;
+        let ritmo_t0 = Instant::now();
         let res = match c.frame(spf) {
             Ok(frame) => {
+                let ritmo_t1 = Instant::now();
                 repeat_encode_counter = 0;
                 if frame.valid() {
                     let screenshot_key = (vs.source, display_idx);
@@ -881,6 +889,9 @@ fn run(vs: VideoService) -> ResultType<()> {
                         capture_width,
                         capture_height,
                     )?;
+                    ritmo_quadros += 1;
+                    ritmo_captura += ritmo_t1 - ritmo_t0;
+                    ritmo_compressao += ritmo_t1.elapsed();
                     static_refresh.on_frame_encoded(&result);
                     frame_controller.set_send(now, result.send_conn_ids);
                     send_counter += 1;
@@ -1020,6 +1031,30 @@ fn run(vs: VideoService) -> ResultType<()> {
             }
         }
         DISPLAY_CONN_IDS.lock().unwrap().remove(&display_idx);
+        ritmo_envio += wait_begin.elapsed();
+        let ritmo_tempo = ritmo_inicio.elapsed().as_secs_f32();
+        if ritmo_tempo >= 5.0 {
+            if ritmo_quadros > 0 {
+                let por_quadro = |d: Duration| d.as_secs_f32() * 1000.0 / ritmo_quadros as f32;
+                log::info!(
+                    "ritmo: pedidos {:.0}/s, voltas {:.0}/s, quadros {:.0}/s; por quadro: captura {:.1} ms, compressao {:.1} ms, envio {:.1} ms; {:?}, gdi {}",
+                    1.0 / spf.as_secs_f32(),
+                    ritmo_voltas as f32 / ritmo_tempo,
+                    ritmo_quadros as f32 / ritmo_tempo,
+                    por_quadro(ritmo_captura),
+                    por_quadro(ritmo_compressao),
+                    por_quadro(ritmo_envio),
+                    codec_format,
+                    c.is_gdi(),
+                );
+            }
+            ritmo_inicio = Instant::now();
+            ritmo_voltas = 0;
+            ritmo_quadros = 0;
+            ritmo_captura = Duration::ZERO;
+            ritmo_compressao = Duration::ZERO;
+            ritmo_envio = Duration::ZERO;
+        }
 
         let elapsed = now.elapsed();
         // may need to enable frame(timeout)
