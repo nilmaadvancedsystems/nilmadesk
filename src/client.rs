@@ -905,6 +905,13 @@ impl Client {
             } else {
                 rtt / 2
             };
+            // nadesk: o servidor fica nos EUA e a resposta por UDP oscila (158 a 402 ms medidos em 11/12): com a espera
+            // curta a ligação direta seria abandonada à toa. Sai assim que a resposta chega.
+            let udp_nat_wait = if crate::common::is_custom_client() {
+                udp_nat_wait.max(Duration::from_millis(600))
+            } else {
+                udp_nat_wait
+            };
             loop {
                 let port = *udp.lock().unwrap();
                 if port > 0 {

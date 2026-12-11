@@ -3068,13 +3068,13 @@ String getWindowName({WindowType? overrideType}) {
     case WindowType.Main:
       return name;
     case WindowType.FileTransfer:
-      return "File Transfer - $name";
+      return "Arquivos - $name";
     case WindowType.ViewCamera:
-      return "View Camera - $name";
+      return "Câmera - $name";
     case WindowType.PortForward:
-      return "Port Forward - $name";
+      return "Porta - $name";
     case WindowType.RemoteDesktop:
-      return "Remote Desktop - $name";
+      return "Computador do cliente - $name";
     default:
       break;
   }

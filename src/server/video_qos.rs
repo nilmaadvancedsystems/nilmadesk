@@ -756,9 +756,16 @@ impl VideoQoS {
         let current_ratio = self.ratio;
         let current_bitrate = self.bitrate();
 
+        // nadesk: a taxa volta 12% a cada 3 segundos (o RustDesk volta só 150 kb, e uma queda numa tela grande leva
+        // minutos para se refazer)
+        let step = if cfg!(not(test)) && crate::common::is_custom_client() {
+            (current_bitrate / 8).max(150)
+        } else {
+            150
+        };
         // Calculate ratio for adding 150kbps bandwidth
         let ratio_add_150kbps = if current_bitrate > 0 {
-            Some((current_bitrate + 150) as f32 * current_ratio / current_bitrate as f32)
+            Some((current_bitrate + step) as f32 * current_ratio / current_bitrate as f32)
         } else {
             None
         };
