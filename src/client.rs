@@ -1459,6 +1459,10 @@ impl Client {
             if connect_timeout < MIN {
                 connect_timeout = MIN;
             }
+            // nadesk: com o servidor de repasse à mão, não espera os 18 s da ligação direta
+            if !relay_server.is_empty() && crate::common::is_custom_client() {
+                connect_timeout = connect_timeout.min(5_000);
+            }
         }
         log::info!("peer address: {}, timeout: {}", peer, connect_timeout);
         let start = std::time::Instant::now();

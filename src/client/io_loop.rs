@@ -1577,7 +1577,8 @@ impl<T: InvokeUiSession> Remote<T> {
         let Some(min_decode_fps) = min_decode_fps else {
             return;
         };
-        let mut limited_fps = if direct {
+        // nadesk: pelo servidor, o mesmo freio da ligação direta (o RustDesk corta 20%)
+        let mut limited_fps = if direct || crate::common::is_custom_client() {
             min_decode_fps * 9 / 10 // 30 got 27
         } else {
             min_decode_fps * 4 / 5 // 30 got 24

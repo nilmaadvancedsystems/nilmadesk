@@ -718,9 +718,9 @@ Future<_Resposta> _requisicao(String url, String metodo,
             .timeout(const Duration(seconds: 20));
     return _Resposta(r.statusCode, utf8.decode(r.bodyBytes));
   } catch (e) {
-    final m = '$motivo / $e';
-    throw NilmaErro(
-        'Sem conexão com o servidor do nads. Tente de novo. (${m.length > 160 ? m.substring(0, 160) : m})');
+    // o detalhe técnico fica só no registro do programa (o endereço vem com a chave do projeto)
+    debugPrint('nadesk: sem conexão: $motivo / $e');
+    throw NilmaErro('Sem internet no momento. Confira a conexão e tente de novo.');
   }
 }
 
@@ -1087,6 +1087,13 @@ class _NilmaEscritorioState extends State<NilmaEscritorio> {
   /// "escala original" e "balanceado", que deixavam a imagem pequena e com poucos quadros). Depois, vale o que
   /// a pessoa escolher nos Ajustes.
   Future<void> _padroesDaImagem() async {
+    // 11/12: o vídeo aberto direto na placa (D3D), sem passar cada quadro pela memória: numa tela 2880x1800 a placa dava
+    // só uns 38 quadros e o programa pedia 30. Marca própria, para não desfazer as outras escolhas de quem já usa.
+    const marcaPlaca = 'nilmadesk-video-na-placa';
+    if (bind.mainGetLocalOption(key: marcaPlaca) != 'Y') {
+      await bind.mainSetLocalOption(key: kOptionD3DRender, value: 'Y');
+      await bind.mainSetLocalOption(key: marcaPlaca, value: 'Y');
+    }
     // 10/12: "Melhor" e "Balanceado" ficam presos a 30 quadros; o "Personalizado" (com o servidor próprio) vai a 60
     // quadros e passa da qualidade do "Melhor". A taxa adaptável do RustDesk (ligada) baixa sozinha se a internet apertar.
     // 10/12 (2): o texto borrava em "cor 4:2:0"; a cor verdadeira (4:4:4) só vale com VP9 ou AV1, então o padrão é o
