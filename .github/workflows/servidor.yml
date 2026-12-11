@@ -1,0 +1,68 @@
+# O hbbs (servidor de encontro) do nadesk: o rustdesk-server 1.1.16 com a ligação direta por UDP. Só compila e testa;
+# não publica nem põe no ar.
+name: nadesk (servidor)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [nilmadesk]
+    paths: ["servidor/**", ".github/workflows/servidor.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  hbbs:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - name: Código do servidor 1.1.16 com a mudança
+        run: |
+          git clone -q --depth 1 --branch 1.1.16 --recurse-submodules --shallow-submodules https://github.com/rustdesk/rustdesk-server.git srv
+          test "$(git -C srv rev-parse HEAD)" = 73523b31cfd25d77dee862e6fc9f5e1fb5e485ef
+          git -C srv apply --verbose "$PWD/servidor/hbbs-udp.patch"
+          git -C srv/libs/hbb_common apply --verbose "$PWD/servidor/protocolo-udp.patch"
+
+      - name: Rust
+        run: |
+          rustup toolchain install 1.90 --profile minimal --target x86_64-unknown-linux-musl
+          sudo apt-get -qq update && sudo apt-get -qq install -y musl-tools
+
+      - name: Compilar
+        working-directory: srv
+        run: cargo +1.90 build --release --locked --bin hbbs --target x86_64-unknown-linux-musl
+
+      - name: Testar (o novo e, para comparar, o original)
+        run: |
+          curl -fsSL --retry 5 -o original.zip https://github.com/rustdesk/rustdesk-server/releases/download/1.1.16/rustdesk-server-linux-amd64.zip
+          mkdir original && unzip -q original.zip -d original
+          python3 -m venv v && v/bin/pip -q install grpcio-tools
+          v/bin/python -m grpc_tools.protoc -Isrv/libs/hbb_common/protos --python_out=servidor rendezvous.proto
+          testa() {
+            echo "== $1"
+            mkdir "dados-$1" && cd "dados-$1"
+            RUST_LOG=info "$2" -k _ > hbbs.log 2>&1 &
+            local pid=$!
+            for _ in $(seq 1 40); do [ -s id_ed25519.pub ] && (exec 3<>/dev/tcp/127.0.0.1/21116) 2>/dev/null && break; sleep 0.5; done
+            sleep 1
+            local rc=0
+            ../v/bin/python ../servidor/teste_hbbs.py "$(cat id_ed25519.pub)" $3 || rc=$?
+            kill $pid; wait $pid 2>/dev/null || true
+            [ $rc = 0 ] || tail -40 hbbs.log
+            cd ..
+            return $rc
+          }
+          testa original "$(readlink -f "$(find original -name hbbs -type f | head -1)")" --original
+          testa novo "$PWD/srv/target/x86_64-unknown-linux-musl/release/hbbs"
+
+      - name: Guardar
+        run: |
+          mkdir saida && cp srv/target/x86_64-unknown-linux-musl/release/hbbs saida/
+          file saida/hbbs; saida/hbbs --version || true
+          (cd saida && sha256sum hbbs | tee hbbs.sha256)
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: hbbs-nadesk
+          path: saida/
+          if-no-files-found: error

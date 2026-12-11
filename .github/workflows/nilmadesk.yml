@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [nilmadesk]
-    paths-ignore: ["README*.md", "docs/**"]
+    paths-ignore: ["README*.md", "docs/**", "servidor/**", ".github/workflows/**"]
 
 env:
   SCITER_RUST_VERSION: "1.75"

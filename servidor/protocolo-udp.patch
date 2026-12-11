@@ -1,0 +1,55 @@
+diff --git a/protos/rendezvous.proto b/protos/rendezvous.proto
+index b9b8ed7..15f2ff9 100644
+--- a/protos/rendezvous.proto
++++ b/protos/rendezvous.proto
+@@ -23,12 +23,17 @@ message PunchHoleRequest {
+   ConnType conn_type = 4;
+   string token = 5;
+   string version = 6;
++  // nadesk: os mesmos campos do protocolo novo do RustDesk (1.4+)
++  int32 udp_port = 7;
++  bytes socket_addr_v6 = 10;
+ }
+ 
+ message PunchHole { 
+   bytes socket_addr = 1;
+   string relay_server = 2;
+   NatType nat_type = 3;
++  int32 udp_port = 4;
++  bytes socket_addr_v6 = 7;
+ }
+ 
+ message TestNatRequest {
+@@ -53,6 +58,7 @@ message PunchHoleSent {
+   string relay_server = 3;
+   NatType nat_type = 4;
+   string version = 5;
++  bytes socket_addr_v6 = 7;
+ }
+ 
+ message RegisterPk {
+@@ -93,6 +99,8 @@ message PunchHoleResponse {
+   }
+   string other_failure = 7;
+   int32 feedback = 8;
++  bool is_udp = 9;
++  bytes socket_addr_v6 = 11;
+ }
+ 
+ message ConfigUpdate {
+@@ -133,6 +141,7 @@ message SoftwareUpdate { string url = 1; }
+ message FetchLocalAddr { 
+   bytes socket_addr = 1; 
+   string relay_server = 2;
++  bytes socket_addr_v6 = 3;
+ }
+ 
+ message LocalAddr {
+@@ -141,6 +150,7 @@ message LocalAddr {
+   string relay_server = 3;
+   string id = 4;
+   string version = 5;
++  bytes socket_addr_v6 = 6;
+ }
+ 
+ message PeerDiscovery {
