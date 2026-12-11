@@ -48,8 +48,17 @@ if (Buffer.compare(Buffer.from(noPrograma), bytes) !== 0) falha('a chave deste P
 const pasta = mkdtempSync(join(tmpdir(), 'nadesk-'))
 const enviar = []
 for (const p of PROGRAMAS) {
-  gh('run', 'download', compilacao, '-R', REPO, '-n', p.artefato, '-D', join(pasta, p.artefato))
-  const caminho = join(pasta, p.artefato, p.arquivo)
+  for (let tentativa = 1; ; tentativa++) {
+    try {
+      gh('run', 'download', compilacao, '-R', REPO, '-n', p.artefato, '-D', join(pasta, `${p.artefato}-${tentativa}`))
+      p.pasta = join(pasta, `${p.artefato}-${tentativa}`)
+      break
+    } catch (e) {
+      if (tentativa >= 4) throw e
+      console.log(`download de ${p.artefato} falhou (tentativa ${tentativa}), tentando de novo`)
+    }
+  }
+  const caminho = join(p.pasta, p.arquivo)
   const tamanho = statSync(caminho).size
   const sha256 = createHash('sha256').update(readFileSync(caminho)).digest('hex')
   if (tamanho < 10_000_000) falha(`${p.arquivo} pequeno demais (${tamanho} bytes)`)
@@ -84,9 +93,23 @@ if (!publicar) {
   console.log('NADA foi publicado. Para publicar, com o ok do dono: --publicar')
   process.exit(0)
 }
-gh('release', 'create', lancamento, ...enviar, '-R', REPO, '--target', r.head_sha, '--latest',
+// nunca refaz uma versão que já está no ar (a nova tentativa abaixo apaga o lançamento que ficou pela metade)
+let jaExiste = true
+try { gh('release', 'view', lancamento, '-R', REPO, '--json', 'tagName') } catch { jaExiste = false }
+if (jaExiste) falha(`o lançamento ${lancamento} já existe`)
+for (let tentativa = 1; ; tentativa++) {
+  try {
+    gh('release', 'create', lancamento, ...enviar, '-R', REPO, '--target', r.head_sha, '--latest',
   '--title', `nadesk ${versao}`,
   '--notes', 'Suporte remoto da Nilma Contabilidade. nadesk.exe: para o computador que vai ser atendido. nadesk-Escritorio.exe: só para a equipe da Nilma.')
+    break
+  } catch (e) {
+    // se a internet caiu no meio, o lançamento pode ter ficado pela metade: apaga e tenta de novo
+    if (tentativa >= 3) throw e
+    console.log(`publicação falhou (tentativa ${tentativa}), tentando de novo`)
+    try { gh('release', 'delete', lancamento, '-R', REPO, '--yes', '--cleanup-tag') } catch {}
+  }
+}
 
 // confere pelo mesmo caminho que os programas usam
 for (const p of PROGRAMAS) {
