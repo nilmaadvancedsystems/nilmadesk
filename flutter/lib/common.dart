@@ -4113,7 +4113,14 @@ void earlyAssert() {
 
 void checkUpdate() {
   if (!isWeb) {
-    if (!bind.isCustomClient()) {
+    // nadesk: o Escritório instalado avisa da versão nova (o do cliente instalado se atualiza sozinho, pelo serviço)
+    final nadesk = bind.isCustomClient();
+    if (!nadesk || (bind.isOutgoingOnly() && bind.mainIsInstalled())) {
+      if (nadesk) {
+        Timer.periodic(const Duration(hours: 6), (_) {
+          bind.mainGetSoftwareUpdateUrl();
+        });
+      }
       platformFFI.registerEventHandler(
           kCheckSoftwareUpdateFinish, kCheckSoftwareUpdateFinish,
           (Map<String, dynamic> evt) async {

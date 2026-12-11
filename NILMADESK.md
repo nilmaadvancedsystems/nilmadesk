@@ -14,6 +14,9 @@ para o suporte remoto aos clientes do escritório. Mudanças feitas em 09/12/202
   variável NILMADESK_CONN_TYPE na compilação; as telas dos dois são as do `flutter/lib/desktop/pages/nilma_desk.dart`;
 - visual da Nilma (a faixa vermelha com as diagonais da logo e cartões brancos) e, no Escritório, o login do nads no lugar da conta do RustDesk
   (Firebase Auth do nads pela API REST; entra só quem é da equipe e está ativo);
+- atualização automática: o nadesk procura a última versão publicada nos lançamentos deste repositório e só aceita a
+  assinada com a chave da Nilma (`src/updater/artifact.rs`, `src/update_metadata.rs`); quem publica usa `publicar/publicar.mjs`;
+- servidor com a ligação direta por UDP (`servidor/`);
 - compilação só para Windows 64 bits (`.github/workflows/nilmadesk.yml`); as outras compilações foram tiradas.
 
 O código continua sob a AGPL-3.0, como o do RustDesk.

@@ -99,8 +99,17 @@ Future<void> _showVerifyingUpdate() async {
 void _showUpdateError(String releasePageUrl, String error) {
   debugPrint('Update error: $error');
   gFFI.dialogManager.dismissAll();
-  msgBox(gFFI.sessionId, 'custom-nocancel-nook-hasclose', 'Error', error,
-      releasePageUrl, gFFI.dialogManager);
+  // nadesk: sem o detalhe técnico nem o endereço na tela
+  final nadesk = bind.isCustomClient();
+  msgBox(
+      gFFI.sessionId,
+      'custom-nocancel-nook-hasclose',
+      'Error',
+      nadesk
+          ? 'Não consegui atualizar agora. Confira a internet e tente de novo.'
+          : error,
+      nadesk ? '' : releasePageUrl,
+      gFFI.dialogManager);
 }
 
 class UpdateProgress extends StatefulWidget {
@@ -173,7 +182,9 @@ class UpdateProgressState extends State<UpdateProgress> {
     debugPrint('Download new version error: $error');
     final msgBoxType = 'custom-nocancel-nook-hasclose';
     final msgBoxTitle = 'Error';
-    final msgBoxText = 'download-new-version-failed-tip';
+    final msgBoxText = bind.isCustomClient()
+        ? 'Não consegui baixar a versão nova. Confira a internet e tente de novo.'
+        : 'download-new-version-failed-tip';
     final dialogManager = gFFI.dialogManager;
     final releasePageUrl = widget.releasePageUrl;
 
@@ -192,7 +203,8 @@ class UpdateProgressState extends State<UpdateProgress> {
     }
 
     final List<Widget> buttons = [
-      dialogButton('Download', onPressed: jumplink),
+      if (!bind.isCustomClient())
+        dialogButton('Download', onPressed: jumplink),
       dialogButton('Retry', onPressed: retry),
       dialogButton('Close', onPressed: close),
     ];
@@ -298,7 +310,7 @@ class UpdateProgressState extends State<UpdateProgress> {
       minHeight: 20,
       borderRadius: BorderRadius.circular(5),
       backgroundColor: Colors.grey[300],
-      valueColor: const AlwaysStoppedAnimation<Color>(Colors.blue),
+      valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFB4262D)),
     );
   }
 }

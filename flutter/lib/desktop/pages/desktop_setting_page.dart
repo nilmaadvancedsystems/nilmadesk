@@ -2651,7 +2651,10 @@ class _AboutState extends State<_About> {
       };
     }(), hasData: (data) {
       final license = data['license'].toString();
-      final version = data['version'].toString();
+      final versaoNadesk = bind.mainGetCommonSync(key: 'nadesk-versao');
+      final version = versaoNadesk.isNotEmpty
+          ? versaoNadesk
+          : data['version'].toString();
       final buildDate = data['buildDate'].toString();
       final fingerprint = data['fingerprint'].toString();
       final myId = data['myId'].toString();

@@ -252,14 +252,14 @@ pub fn core_main() -> Option<CoreMainAction> {
                 let text = match crate::platform::prepare_custom_client_update() {
                     Err(e) => {
                         log::error!("Error preparing custom client update: {}", e);
-                        "Update failed!".to_string()
+                        "Não consegui atualizar o nadesk.".to_string()
                     }
-                    Ok(false) => "Update failed!".to_string(),
+                    Ok(false) => "Não consegui atualizar o nadesk.".to_string(),
                     Ok(true) => match platform::update_me(false) {
-                        Ok(_) => "Updated successfully!".to_string(),
+                        Ok(_) => "O nadesk foi atualizado.".to_string(),
                         Err(err) => {
                             log::error!("Failed with error: {err}");
-                            "Update failed!".to_string()
+                            "Não consegui atualizar o nadesk.".to_string()
                         }
                     },
                 };

@@ -1057,8 +1057,36 @@ pub fn is_modifier(evt: &KeyEvent) -> bool {
     }
 }
 
+/// nadesk: confere se saiu versão nova no nosso endereço (assinada) e, se saiu, avisa a tela.
+pub(crate) fn confere_versao_nadesk() -> ResultType<()> {
+    // o número vem da compilação (1.0.N); sem ele (compilação avulsa) não há o que comparar
+    let Some(atual) = option_env!("NADESK_VERSAO") else {
+        return Ok(());
+    };
+    let release_id = crate::updater::ultima_versao_nadesk()?;
+    let nova = display_version_from_release_id(&release_id)?;
+    if get_version_number(&nova) <= get_version_number(atual) {
+        clear_software_update_url();
+        return Ok(());
+    }
+    let url = format!("{}/tag/{release_id}", crate::updater::LANCAMENTOS_NADESK);
+    log::info!("nadesk: versao nova {nova} (esta e a {atual})");
+    #[cfg(feature = "flutter")]
+    {
+        let mut m = HashMap::new();
+        m.insert("name", "check_software_update_finish");
+        m.insert("url", url.as_str());
+        if let Ok(data) = serde_json::to_string(&m) {
+            let _ = crate::flutter::push_global_event(crate::flutter::APP_TYPE_MAIN, data);
+        }
+    }
+    *SOFTWARE_UPDATE_URL.lock().unwrap() = url;
+    Ok(())
+}
+
 pub fn check_software_update() {
     if is_custom_client() {
+        std::thread::spawn(|| allow_err!(confere_versao_nadesk()));
         return;
     }
     let opt = LocalConfig::get_option(keys::OPTION_ENABLE_CHECK_UPDATE);
@@ -1097,8 +1125,8 @@ pub(crate) fn release_id_from_update_url(update_url: &str) -> ResultType<String>
     };
     let segments = segments.collect::<Vec<_>>();
     let release_id = match segments.as_slice() {
-        ["rustdesk", "rustdesk", "releases", "tag", release_id] => *release_id,
-        ["rustdesk", "rustdesk", "releases", "tag", release_id, ""] => *release_id,
+        ["nilmaadvancedsystems", "nilmadesk", "releases", "tag", release_id] => *release_id,
+        ["nilmaadvancedsystems", "nilmadesk", "releases", "tag", release_id, ""] => *release_id,
         _ => bail!(
             "Update URL is not a RustDesk release tag URL: {}",
             update_url

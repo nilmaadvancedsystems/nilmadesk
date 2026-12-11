@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [nilmadesk]
-    paths-ignore: ["README*.md", "docs/**", "servidor/**", ".github/workflows/**"]
+    paths-ignore: ["README*.md", "docs/**", "servidor/**", "publicar/**", ".github/workflows/**"]
 
 env:
   SCITER_RUST_VERSION: "1.75"
@@ -46,7 +46,7 @@ jobs:
         run: |
           cd flutter
           flutter pub get
-          flutter analyze --no-fatal-infos --no-fatal-warnings lib/desktop/pages/nilma_desk.dart lib/desktop/pages/desktop_home_page.dart lib/desktop/pages/connection_page.dart lib/common.dart lib/common/widgets/peer_tab_page.dart lib/desktop/widgets/tabbar_widget.dart lib/desktop/pages/desktop_tab_page.dart lib/desktop/pages/install_page.dart lib/desktop/pages/server_page.dart lib/desktop/widgets/remote_toolbar.dart lib/desktop/pages/desktop_setting_page.dart lib/common/widgets/overlay.dart
+          flutter analyze --no-fatal-infos --no-fatal-warnings lib/desktop/pages/nilma_desk.dart lib/desktop/pages/desktop_home_page.dart lib/desktop/pages/connection_page.dart lib/common.dart lib/common/widgets/peer_tab_page.dart lib/desktop/widgets/tabbar_widget.dart lib/desktop/pages/desktop_tab_page.dart lib/desktop/pages/install_page.dart lib/desktop/pages/server_page.dart lib/desktop/widgets/remote_toolbar.dart lib/desktop/pages/desktop_setting_page.dart lib/common/widgets/overlay.dart lib/desktop/widgets/update_progress.dart
 
   windows:
     name: ${{ matrix.programa.nome }}
@@ -60,6 +60,8 @@ jobs:
           - { nome: "nadesk Escritório", tipo: outgoing, arquivo: nadesk-Escritorio.exe, artefato: nadesk-escritorio }
     env:
       NILMADESK_CONN_TYPE: ${{ matrix.programa.tipo }}
+      # a versão do nadesk: o número desta compilação (o programa compara com a publicada)
+      NADESK_VERSAO: 1.0.${{ github.run_number }}
     steps:
       - name: Export GitHub Actions cache environment variables
         uses: actions/github-script@d7906e4ad0b1822421a7e6a35d5ca353c962f410 # v6

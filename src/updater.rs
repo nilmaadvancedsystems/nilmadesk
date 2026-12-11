@@ -8,6 +8,7 @@ pub use artifact::{
     current_update_artifact_query, get_update_download_file_from_url,
     verified_update_artifact_for_download_url, verified_update_artifact_for_release_page_url,
 };
+pub(crate) use artifact::{pacote_nadesk, ultima_versao_nadesk, LANCAMENTOS_NADESK};
 use base::config::keys;
 use download::ensure_verified_update_artifact;
 pub(crate) use download::remove_update_file;
@@ -84,8 +85,8 @@ static CONTROLLING_SESSION_COUNT: AtomicUsize = AtomicUsize::new(0);
 /// Initial wait after startup before the first update check (30 seconds).
 pub const INITIAL_CHECK_DELAY: Duration = Duration::from_secs(30);
 
-/// One full day — default interval between update checks.
-pub const DUR_ONE_DAY: Duration = Duration::from_secs(60 * 60 * 24);
+/// nadesk: confere a cada 6 horas (o RustDesk confere uma vez por dia).
+pub const DUR_ONE_DAY: Duration = Duration::from_secs(60 * 60 * 6);
 
 /// Minimum interval between consecutive update checks (10 minutes).
 pub const MIN_INTERVAL: Duration = Duration::from_secs(60 * 10);
@@ -197,10 +198,18 @@ fn check_update(manually: bool) -> ResultType<()> {
     let update_msi = crate::platform::is_msi_installed()? && !crate::is_custom_client();
     #[cfg(not(target_os = "windows"))]
     let update_msi = false;
-    if !(manually || config::Config::get_bool_option(keys::OPTION_ALLOW_AUTO_UPDATE)) {
+    // nadesk: sempre ligada, e a versão vem do nosso endereço
+    if !(manually
+        || crate::is_custom_client()
+        || config::Config::get_bool_option(keys::OPTION_ALLOW_AUTO_UPDATE))
+    {
         return Ok(());
     }
-    do_check_software_update()?;
+    if crate::is_custom_client() {
+        crate::common::confere_versao_nadesk()?;
+    } else {
+        do_check_software_update()?;
+    }
 
     let update_url = crate::common::SOFTWARE_UPDATE_URL.lock().unwrap().clone();
     if update_url.is_empty() {

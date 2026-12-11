@@ -14,6 +14,28 @@ use std::{
 const UPDATE_SIDECAR_HTTP_REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 const UPDATE_METADATA_SIDECAR_MAX_BYTES: u64 = 1024 * 1024;
 
+/// nadesk: onde saem as versões.
+pub(crate) const LANCAMENTOS_NADESK: &str =
+    "https://github.com/nilmaadvancedsystems/nilmadesk/releases";
+
+/// nadesk: qual dos dois programas é este. Cada um tem o seu aviso, para o do cliente nunca virar o do escritório.
+pub(crate) fn pacote_nadesk() -> &'static str {
+    if hbb_common::config::is_outgoing_only() {
+        "nadesk-escritorio"
+    } else {
+        "nadesk-cliente"
+    }
+}
+
+/// nadesk: a última versão publicada (v1.0.N), com a assinatura conferida.
+pub(crate) fn ultima_versao_nadesk() -> ResultType<String> {
+    let pacote = pacote_nadesk();
+    let url = format!("{LANCAMENTOS_NADESK}/latest/download/{pacote}.json");
+    let aviso = fetch_update_sidecar_bytes(&url)?;
+    let assinatura = fetch_update_sidecar_bytes(&format!("{url}.sig"))?;
+    crate::update_metadata::release_assinada_nadesk(&aviso, &assinatura, pacote)
+}
+
 lazy_static::lazy_static! {
     static ref VERIFIED_UPDATE_ARTIFACT: Mutex<Option<VerifiedUpdateArtifact>> = Mutex::new(None);
 }
@@ -107,8 +129,8 @@ pub(super) fn verified_update_artifact_from_release_page_url(
     let release_id = release_id_from_update_url(update_url)?;
     let display_version = display_version_from_release_id(&release_id)?;
     let expected_artifact_url_prefix =
-        format!("https://github.com/rustdesk/rustdesk/releases/download/{release_id}/");
-    let metadata_url = format!("{expected_artifact_url_prefix}rustdesk-update.json");
+        format!("{LANCAMENTOS_NADESK}/download/{release_id}/");
+    let metadata_url = format!("{expected_artifact_url_prefix}{}.json", pacote_nadesk());
     let signature_url = format!("{metadata_url}.sig");
     let metadata_bytes = fetch_update_sidecar_bytes(&metadata_url)?;
     let signature_bytes = fetch_update_sidecar_bytes(&signature_url)?;
@@ -177,8 +199,8 @@ pub fn get_update_download_file_from_url(url: &str) -> Option<PathBuf> {
     let tag = segments.next()?;
     let filename = segments.next()?;
 
-    if owner != "rustdesk"
-        || repo != "rustdesk"
+    if owner != "nilmaadvancedsystems"
+        || repo != "nilmadesk"
         || releases != "releases"
         || download != "download"
         || tag.is_empty()
@@ -214,7 +236,7 @@ mod tests {
     #[test]
     fn update_download_file_accepts_expected_github_asset_urls() {
         let file = get_update_download_file_from_url(
-            "https://github.com/rustdesk/rustdesk/releases/download/1.4.0/rustdesk-1.4.0-x86_64.dmg",
+            "https://github.com/nilmaadvancedsystems/nilmadesk/releases/download/1.4.0/rustdesk-1.4.0-x86_64.dmg",
         )
         .expect("valid GitHub release asset URL");
 
@@ -227,16 +249,16 @@ mod tests {
     #[test]
     fn update_download_file_rejects_untrusted_or_malformed_urls() {
         for url in [
-            "http://github.com/rustdesk/rustdesk/releases/download/1/rustdesk.exe",
+            "http://github.com/nilmaadvancedsystems/nilmadesk/releases/download/1/rustdesk.exe",
             "https://example.com/rustdesk.exe",
             "https://github.com/other/project/releases/download/1/rustdesk.exe",
-            "https://github.com/rustdesk/rustdesk/releases/download/1/",
-            "https://github.com/rustdesk/rustdesk/releases/download/1/nested/rustdesk.exe",
-            "https://github.com/rustdesk/rustdesk/releases/download/1/C:rustdesk.exe",
-            "https://user@github.com/rustdesk/rustdesk/releases/download/1/rustdesk.exe",
-            "https://github.com:443/rustdesk/rustdesk/releases/download/1/rustdesk.exe",
-            "https://github.com/rustdesk/rustdesk/releases/download/1/rustdesk.exe?download=1",
-            "https://github.com/rustdesk/rustdesk/releases/download/1/rustdesk.exe#download",
+            "https://github.com/nilmaadvancedsystems/nilmadesk/releases/download/1/",
+            "https://github.com/nilmaadvancedsystems/nilmadesk/releases/download/1/nested/rustdesk.exe",
+            "https://github.com/nilmaadvancedsystems/nilmadesk/releases/download/1/C:rustdesk.exe",
+            "https://user@github.com/nilmaadvancedsystems/nilmadesk/releases/download/1/rustdesk.exe",
+            "https://github.com:443/nilmaadvancedsystems/nilmadesk/releases/download/1/rustdesk.exe",
+            "https://github.com/nilmaadvancedsystems/nilmadesk/releases/download/1/rustdesk.exe?download=1",
+            "https://github.com/nilmaadvancedsystems/nilmadesk/releases/download/1/rustdesk.exe#download",
             "not a url",
         ] {
             assert!(get_update_download_file_from_url(url).is_none(), "{url}");

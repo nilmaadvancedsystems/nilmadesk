@@ -443,6 +443,17 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   }
 
   Widget buildHelpCards(String updateUrl) {
+    // nadesk: saiu versão nova (o endereço e a assinatura são conferidos no motor)
+    if (bind.isCustomClient() &&
+        bind.isOutgoingOnly() &&
+        updateUrl.isNotEmpty &&
+        bind.mainIsInstalled()) {
+      return buildInstallCard(
+          "Nova versão do nadesk",
+          "Leva menos de um minuto. O nadesk fecha e abre de novo.",
+          "Update",
+          () => handleUpdate(updateUrl));
+    }
     if (!bind.isCustomClient() &&
         updateUrl.isNotEmpty &&
         !isCardClosed &&
@@ -483,7 +494,8 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         });
       } else if (bind.mainIsInstalledLowerVersion()) {
         return buildInstallCard(
-            "Status", "Your installation is lower version.", "Click to upgrade",
+            bind.isCustomClient() ? "Atualizar o nadesk" : "Status",
+            "Your installation is lower version.", "Click to upgrade",
             () async {
           await rustDeskWinManager.closeAllSubWindows();
           bind.mainUpdateMe();

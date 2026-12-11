@@ -20,19 +20,20 @@ use artifact::{validate_artifact, validate_artifact_file_name, ArtifactUrlPolicy
 #[cfg(target_os = "macos")]
 pub(crate) use offline::{verify_offline_update_metadata, OfflineUpdateMetadataRequirements};
 
-const UPDATE_METADATA_SIGNATURE_CONTEXT: &[u8] = b"RustDesk update metadata v1\n";
-const UPDATE_APP: &str = "rustdesk";
+// nadesk: só vale versão assinada com a chave da Nilma (a particular fica fora do GitHub, no PC de quem publica)
+const UPDATE_METADATA_SIGNATURE_CONTEXT: &[u8] = b"nadesk update metadata v1\n";
+const UPDATE_APP: &str = "nadesk";
 pub(crate) const PUBLIC_UPDATE_PACKAGE_ID: &str = "rustdesk";
 const METADATA_SCHEMA_VERSION: u32 = 1;
 const SIGNATURE_SCHEMA_VERSION: u32 = 1;
 const SIGNATURE_ALGORITHM: &str = "ed25519";
 
 const TRUSTED_UPDATE_KEYS: &[TrustedUpdateKey] = &[TrustedUpdateKey {
-    key_id: "2026-ed25519-main",
+    key_id: "nadesk-2026",
     algorithm: SIGNATURE_ALGORITHM,
     public_key: [
-        52, 214, 32, 65, 191, 134, 137, 75, 157, 74, 67, 221, 150, 161, 118, 215, 218, 35, 236,
-        156, 127, 120, 133, 156, 197, 141, 37, 22, 47, 106, 181, 177,
+        38, 93, 174, 79, 18, 58, 174, 74, 196, 55, 5, 73, 252, 98, 236, 91,
+        65, 80, 160, 92, 154, 101, 52, 57, 177, 253, 241, 72, 96, 0, 39, 162,
     ],
 }];
 
@@ -162,11 +163,34 @@ pub(crate) fn verify_update_metadata(
         signature_bytes,
         VerificationOptions {
             requirements: metadata_requirements,
-            expected_package_id: PUBLIC_UPDATE_PACKAGE_ID,
+            expected_package_id: crate::updater::pacote_nadesk(),
             artifact_url_policy,
             trusted_keys: TRUSTED_UPDATE_KEYS,
         },
     )
+}
+
+/// nadesk: a versão (v1.0.N) que está no aviso de versão nova, já conferida a assinatura e o programa.
+pub(crate) fn release_assinada_nadesk(
+    metadata_bytes: &[u8],
+    signature_bytes: &[u8],
+    pacote: &str,
+) -> ResultType<String> {
+    let update_signature: UpdateSignature =
+        serde_json::from_slice(signature_bytes).context("invalid update signature JSON")?;
+    validate_signature_schema(&update_signature)?;
+    let signature = decode_signature(&update_signature.signature)?;
+    let trusted_key = TRUSTED_UPDATE_KEYS
+        .iter()
+        .find(|key| key.key_id == update_signature.key_id)
+        .ok_or_else(|| anyhow!("unsupported update signature key"))?;
+    verify_metadata_signature(metadata_bytes, &signature, trusted_key)?;
+    let metadata: UpdateMetadata =
+        serde_json::from_slice(metadata_bytes).context("invalid update metadata JSON")?;
+    if metadata.app != UPDATE_APP || metadata.package_id != pacote {
+        return Err(anyhow!("update metadata is for another program"));
+    }
+    Ok(metadata.release_id)
 }
 
 fn validate_signature_schema(signature: &UpdateSignature) -> ResultType<()> {
