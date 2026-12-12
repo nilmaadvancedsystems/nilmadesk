@@ -3533,14 +3533,26 @@ pub fn update_me(debug: bool) -> ResultType<()> {
         .map(|pid| get_session_id_of_process(pid.as_u32()))
         .flatten()
         .collect::<Vec<_>>();
-    kill_process_by_pids(&app_exe_name, main_window_pids)?;
+    // nadesk: um nadesk preso no Windows (que nem à força fecha, visto em 12/12) não pode barrar a atualização; o
+    // taskkill dos comandos abaixo ainda tenta de novo
+    if let Err(e) = kill_process_by_pids(&app_exe_name, main_window_pids) {
+        if !crate::is_custom_client() {
+            return Err(e);
+        }
+        log::warn!("update: segue sem fechar uma janela do nadesk: {}", e);
+    }
     let tray_pids = crate::platform::get_pids_of_process_with_args(&app_exe_name, &["--tray"]);
     let tray_sessions = tray_pids
         .iter()
         .map(|pid| get_session_id_of_process(pid.as_u32()))
         .flatten()
         .collect::<Vec<_>>();
-    kill_process_by_pids(&app_exe_name, tray_pids)?;
+    if let Err(e) = kill_process_by_pids(&app_exe_name, tray_pids) {
+        if !crate::is_custom_client() {
+            return Err(e);
+        }
+        log::warn!("update: segue sem fechar o icone do nadesk: {}", e);
+    }
     let is_service_running = is_self_service_running();
 
     let mut version_major = "0";
